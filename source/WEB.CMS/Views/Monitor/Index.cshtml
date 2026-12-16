@@ -1,0 +1,242 @@
+@{
+    ViewData["Title"] = "Theo dõi lịch sử xe";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+<link rel="stylesheet" href="~/css/cms-list-page.css" asp-append-version="true" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.css" />
+<style>
+    .mon-page { width: 100%; max-width: none; margin: 0; padding: 8px 12px 28px; box-sizing: border-box; }
+    .mon-card {
+        background: #fff; border: 1px solid #e5e7eb; border-radius: 10px;
+        padding: 14px 16px; margin-bottom: 12px; width: 100%; box-sizing: border-box;
+    }
+    .mon-card h1 { margin: 0 0 4px; font-size: 18px; font-weight: 700; }
+    .mon-lead { color: #6b7280; margin: 0 0 12px; font-size: 13px; }
+
+    .mon-filters {
+        display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px;
+    }
+    .mon-field { display: flex; flex-direction: column; gap: 4px; }
+    .mon-field label { font-size: 12px; color: #6b7280; font-weight: 600; }
+    .mon-field input, .mon-field select {
+        height: 34px; border: 1px solid #d1d5db; border-radius: 6px;
+        padding: 0 10px; font-size: 13px; box-sizing: border-box; background: #fff;
+    }
+    .mon-field--plate { width: 160px; }
+    .mon-field--plate input { width: 100%; }
+    .mon-field--range { width: 230px; }
+    .mon-field--range input { width: 100%; cursor: pointer; }
+    .mon-field--cat { width: 160px; }
+    .mon-field--cat select { width: 100%; }
+    .mon-filter-actions { display: flex; gap: 8px; align-items: center; padding-bottom: 0; }
+
+    .mon-hint {
+        background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px;
+        padding: 10px 12px; font-size: 13px; color: #166534; margin-bottom: 12px;
+    }
+    .mon-plate { font-size: 24px; font-weight: 800; letter-spacing: .04em; font-family: Consolas, monospace; word-break: break-all; }
+    .mon-head { display: flex; gap: 18px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid #e5e7eb; margin-bottom: 12px; }
+    .mon-head p { margin: 0 0 6px; }
+    .mon-audio { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .mon-audio-card { border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px; background: #fafafa; min-width: 0; }
+    .mon-audio-card.ok { border-color: #86efac; background: #f0fdf4; }
+    .mon-audio-card.bad { border-color: #fca5a5; background: #fef2f2; }
+    .mon-audio-card .t { font-weight: 700; margin-bottom: 4px; }
+    .mon-audio-card .d { font-size: 13px; color: #374151; }
+    .mon-tl { list-style: none; margin: 0; padding: 0; }
+    .mon-tl-item { position: relative; padding: 0 0 16px 28px; border-left: 2px solid #d1d5db; margin-left: 10px; }
+    .mon-tl-item:last-child { border-left-color: transparent; padding-bottom: 0; }
+    .mon-tl-dot {
+        position: absolute; left: -7px; top: 4px; width: 12px; height: 12px;
+        border-radius: 50%; background: #9ca3af; border: 2px solid #fff; box-shadow: 0 0 0 1px #d1d5db;
+    }
+    .mon-tl-item.ok .mon-tl-dot { background: #15803d; }
+    .mon-tl-item.bad .mon-tl-dot { background: #b91c1c; }
+    .mon-tl-item.warn .mon-tl-dot { background: #b45309; }
+    .mon-tl-time { font-size: 12px; color: #6b7280; }
+    .mon-tl-title { font-size: 15px; font-weight: 700; margin: 2px 0; }
+    .mon-tl-body { color: #374151; font-size: 14px; }
+    .mon-tl-who { font-size: 12px; color: #6b7280; margin-top: 4px; }
+    .mon-tl-detail { display: none; margin-top: 10px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px; }
+    .mon-tl-item.open .mon-tl-detail { display: block; }
+    .mon-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .mon-fact { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px; min-width: 0; }
+    .mon-fact.full { grid-column: 1 / -1; }
+    .mon-fact .lab { font-size: 11px; font-weight: 700; color: #6b7280; text-transform: uppercase; margin-bottom: 4px; }
+    .mon-change { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+    .mon-box { background: #f3f4f6; border-radius: 6px; padding: 5px 9px; font-family: Consolas, monospace; font-weight: 700; }
+    .mon-box.old { text-decoration: line-through; color: #6b7280; }
+    .mon-box.new { background: #dcfce7; color: #15803d; }
+    .mon-checks { list-style: none; margin: 0; padding: 0; }
+    .mon-checks li { display: flex; gap: 8px; padding: 3px 0; font-size: 13px; }
+    .mon-link { background: none; border: 0; color: #2f6f25; font-weight: 600; cursor: pointer; text-decoration: underline; padding: 0; font-size: 13px; }
+    .mon-empty { color: #6b7280; padding: 20px 0; text-align: center; }
+    .mon-pager { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; font-size: 13px; color: #6b7280; }
+    .mon-pager button { min-width: 32px; height: 30px; border: 1px solid #d1d5db; background: #fff; border-radius: 5px; cursor: pointer; }
+    .mon-pager button.active { background: #3b8a2f; color: #fff; border-color: #3b8a2f; }
+    .mon-pager button:disabled { opacity: .45; cursor: not-allowed; }
+    .mon-summary-hidden { display: none !important; }
+    .mon-vehicles-wrap { overflow-x: auto; }
+    .mon-vehicles { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .mon-vehicles th, .mon-vehicles td {
+        border-bottom: 1px solid #e5e7eb; padding: 10px 8px; text-align: left; vertical-align: top;
+    }
+    .mon-vehicles th { font-size: 11px; text-transform: uppercase; color: #6b7280; font-weight: 700; background: #f9fafb; }
+    .mon-vehicles tr:hover td { background: #f0fdf4; cursor: pointer; }
+    .mon-vehicles .mon-plate-link {
+        font-family: Consolas, monospace; font-weight: 800; font-size: 15px;
+        color: #166534; background: none; border: 0; cursor: pointer; padding: 0;
+        text-decoration: underline; text-underline-offset: 2px;
+    }
+    .mon-vehicles .mon-plate-link:hover { color: #14532d; }
+    .mon-vehicles .muted { color: #6b7280; font-size: 12px; }
+    .mon-section-title { margin: 0 0 12px; font-size: 16px; }
+
+    /* Lightbox chi tiết xe */
+    .mon-lb {
+        position: fixed; inset: 0; z-index: 12000;
+        display: none; align-items: center; justify-content: center;
+        padding: 16px; box-sizing: border-box;
+    }
+    .mon-lb.is-open { display: flex; }
+    .mon-lb__backdrop {
+        position: absolute; inset: 0; background: rgba(17, 24, 39, 0.55);
+    }
+    .mon-lb__panel {
+        position: relative; z-index: 1;
+        width: min(920px, 100%);
+        max-height: min(90vh, 900px);
+        background: #fff; border-radius: 12px;
+        box-shadow: 0 20px 50px rgba(0,0,0,.25);
+        display: flex; flex-direction: column;
+        overflow: hidden;
+    }
+    .mon-lb__head {
+        display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        padding: 14px 16px; border-bottom: 1px solid #e5e7eb; flex-shrink: 0;
+    }
+    .mon-lb__head h2 { margin: 0; font-size: 16px; font-weight: 700; }
+    .mon-lb__close {
+        width: 36px; height: 36px; border: 1px solid #d1d5db; border-radius: 8px;
+        background: #fff; font-size: 22px; line-height: 1; cursor: pointer; color: #374151;
+    }
+    .mon-lb__close:hover { background: #f3f4f6; }
+    .mon-lb__body {
+        padding: 14px 16px 18px; overflow: auto; flex: 1; min-height: 0;
+    }
+    .mon-lb__loading { text-align: center; color: #6b7280; padding: 40px 12px; }
+
+    @@media (max-width: 640px) {
+        .mon-page { padding: 6px 8px 24px; }
+        .mon-field--plate, .mon-field--range, .mon-field--cat { width: 100%; }
+        .mon-filter-actions { width: 100%; }
+        .mon-filter-actions .cms-btn { flex: 1; }
+        .mon-audio, .mon-facts { grid-template-columns: 1fr; }
+        .mon-lb { padding: 8px; }
+        .mon-lb__panel { max-height: 96vh; border-radius: 10px; }
+    }
+</style>
+
+<div class="cms-page mon-page">
+    <div class="mon-card">
+        <h1>Theo dõi lịch sử xe</h1>
+        <p class="mon-lead">Chọn khoảng ngày, có thể nhập một phần biển số (vd. 45307) rồi bấm Tìm — kết quả hiện ở bảng. Bấm biển số trên bảng mới mở lightbox. Tối đa 31 ngày.</p>
+        <div class="mon-filters">
+            <div class="mon-field mon-field--plate">
+                <label>Biển số xe <span style="font-weight:500;color:#9ca3af">(lọc thêm, không bắt buộc)</span></label>
+                <input type="text" id="mon_plate" placeholder="VD: 30E45333" autocomplete="off" />
+            </div>
+            <div class="mon-field mon-field--range">
+                <label>Khoảng ngày</label>
+                <input type="text" id="mon_daterange" readonly placeholder="Chọn khoảng ngày" />
+            </div>
+            <div class="mon-field mon-field--cat">
+                <label>Loại việc</label>
+                <select id="mon_category">
+                    <option value="">Tất cả</option>
+                    <option value="register">Đăng ký xe</option>
+                    <option value="audio">Loa gọi cân / máng</option>
+                    <option value="plate">Đổi biển số</option>
+                    <option value="status">Chuyển bước xử lý</option>
+                    <option value="weight">Cập nhật cân nặng</option>
+                </select>
+            </div>
+            <div class="mon-filter-actions">
+                <button type="button" class="cms-btn cms-btn--primary" id="mon_btn_search">Tìm</button>
+                <button type="button" class="cms-btn" id="mon_btn_today">Hôm nay</button>
+                <button type="button" class="cms-btn" id="mon_btn_week">7 ngày</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="mon-card" id="mon_vehicles_card">
+        <h2 class="mon-section-title">Xe trong khoảng ngày</h2>
+        <p class="mon-lead" style="margin-bottom:10px;">Bấm biển số hoặc dòng kết quả để xem nhật ký trong lightbox — đóng lightbox là về danh sách.</p>
+        <div class="mon-vehicles-wrap">
+            <table class="mon-vehicles">
+                <thead>
+                    <tr>
+                        <th>Biển số</th>
+                        <th>Hoạt động gần nhất</th>
+                        <th>Đăng ký</th>
+                        <th>STT</th>
+                        <th>Số việc</th>
+                        <th>Ai / việc gần nhất</th>
+                    </tr>
+                </thead>
+                <tbody id="mon_vehicles_body"></tbody>
+            </table>
+        </div>
+        <div class="mon-empty" id="mon_empty">Chọn khoảng ngày rồi bấm <strong>Tìm</strong>.</div>
+        <div class="mon-pager" id="mon_vehicles_pager" style="display:none;"></div>
+    </div>
+</div>
+
+<!-- Lightbox nhật ký xe -->
+<div class="mon-lb" id="mon_lightbox" aria-hidden="true">
+    <div class="mon-lb__backdrop" id="mon_lb_backdrop"></div>
+    <div class="mon-lb__panel" role="dialog" aria-modal="true" aria-labelledby="mon_lb_title">
+        <div class="mon-lb__head">
+            <h2 id="mon_lb_title">Nhật ký xe</h2>
+            <button type="button" class="mon-lb__close" id="mon_lb_close" title="Đóng">&times;</button>
+        </div>
+        <div class="mon-lb__body" id="mon_lb_body">
+            <div class="mon-lb__loading" id="mon_lb_loading">Đang tải...</div>
+            <div id="mon_lb_content" class="mon-summary-hidden">
+                <div class="mon-hint">Đọc như sổ nhật ký. Bấm <strong>Xem thêm</strong> để xem chi tiết. Nhấn Esc hoặc × để đóng.</div>
+                <div class="mon-head">
+                    <div>
+                        <div style="font-size:12px;font-weight:600;color:#6b7280;">BIỂN SỐ</div>
+                        <div class="mon-plate" id="mon_sum_plate">—</div>
+                    </div>
+                    <div>
+                        <p>📅 <strong>Đăng ký:</strong> <span id="mon_sum_reg">—</span></p>
+                        <p>🔢 <strong>Số thứ tự:</strong> <span id="mon_sum_queue">—</span></p>
+                        <p>👤 <strong>Chỉnh gần nhất:</strong> <span id="mon_sum_last">—</span></p>
+                    </div>
+                </div>
+                <p style="margin:0 0 8px;font-weight:700;">Tình trạng loa</p>
+                <div class="mon-audio">
+                    <div class="mon-audio-card" id="mon_audio_scale">
+                        <div class="t">🔊 Loa gọi vào cân</div>
+                        <div class="d" id="mon_audio_scale_txt">—</div>
+                    </div>
+                    <div class="mon-audio-card" id="mon_audio_trough">
+                        <div class="t">🔊 Loa gọi vào máng</div>
+                        <div class="d" id="mon_audio_trough_txt">—</div>
+                    </div>
+                </div>
+                <h3 class="mon-section-title" style="margin-top:4px;">Nhật ký theo thời gian</h3>
+                <ul class="mon-tl" id="mon_timeline"></ul>
+                <div class="mon-empty" id="mon_lb_empty" style="display:none;"></div>
+                <div class="mon-pager" id="mon_pager" style="display:none;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/moment.min.js" asp-append-version="true"></script>
+    <script src="~/js/daterangepicker.min.js" asp-append-version="true"></script>
+    <script src="~/modules/monitor.js?v=4" asp-append-version="true"></script>
+}

@@ -1,0 +1,59 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+	  <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>WEB.CMS</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MongoDB.Driver" Version="3.0.0" />
+    <PackageReference Include="Otp.NET" Version="1.2.2" />
+    <PackageReference Include="PuppeteerSharp" Version="12.0.0" />
+    <PackageReference Include="RestSharp" Version="112.1.0" />
+    <PackageReference Include="StackExchange.Redis" Version="2.7.33" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.9.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DAL\DAL.csproj" />
+    <ProjectReference Include="..\Entities\Entities.csproj" />
+    <ProjectReference Include="..\Repositories\Repositories.csproj" />
+    <ProjectReference Include="..\Utilities\Utilities.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Update="Views\PostAuto\Detail.cshtml">
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+  </ItemGroup>
+
+  <!-- Login BG / logo / graphics / trough audio: luôn đưa vào publish (tránh bỏ sót khi Folder Publish) -->
+  <ItemGroup>
+    <Content Update="wwwroot\images\graphics\**\*" CopyToPublishDirectory="Always" />
+    <Content Update="wwwroot\css\**\*" CopyToPublishDirectory="Always" />
+    <Content Update="wwwroot\modules\**\*" CopyToPublishDirectory="PreserveNewest" />
+    <Content Update="wwwroot\audio\trough\**\*" CopyToPublishDirectory="Always" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="ViewComponents\" />
+    <Folder Include="Views\Shared\Components\" />
+  </ItemGroup>
+
+  <!-- Visual Studio folder publish có thể bỏ sót wwwroot: luôn copy đủ file tĩnh sang thư mục publish -->
+  <Target Name="EnsureWwwrootPublished" AfterTargets="Publish">
+    <ItemGroup>
+      <_WwwrootPublishFiles Include="wwwroot\**\*" />
+      <_GraphicsPublishFiles Include="wwwroot\images\graphics\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_WwwrootPublishFiles)" DestinationFiles="@(_WwwrootPublishFiles->'$(PublishDir)wwwroot\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <Copy Condition="'$(PublishUrl)' != ''" SourceFiles="@(_WwwrootPublishFiles)" DestinationFiles="@(_WwwrootPublishFiles->'$(PublishUrl)\wwwroot\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <!-- Graphics: luôn ghi đè (BG login hay bị giữ bản cũ vì DeleteExistingFiles=false) -->
+    <Copy SourceFiles="@(_GraphicsPublishFiles)" DestinationFiles="@(_GraphicsPublishFiles->'$(PublishDir)wwwroot\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="false" OverwriteReadOnlyFiles="true" />
+    <Copy Condition="'$(PublishUrl)' != ''" SourceFiles="@(_GraphicsPublishFiles)" DestinationFiles="@(_GraphicsPublishFiles->'$(PublishUrl)\wwwroot\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="false" OverwriteReadOnlyFiles="true" />
+  </Target>
+
+</Project>

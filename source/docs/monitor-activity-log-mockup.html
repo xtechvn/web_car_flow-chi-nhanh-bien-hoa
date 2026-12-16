@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Theo dõi lịch sử xe — Mockup</title>
+  <style>
+    :root {
+      --green: #3b8a2f;
+      --green-dark: #2f6f25;
+      --green-soft: #e8f3e6;
+      --border: #e5e7eb;
+      --text: #111827;
+      --muted: #6b7280;
+      --ok: #15803d;
+      --warn: #b45309;
+      --err: #b91c1c;
+      --bg: #f3f4f6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .topbar {
+      height: 48px;
+      background: linear-gradient(90deg, #1f4d1a, #3b8a2f 55%, #2a5f22);
+      display: flex; align-items: center; justify-content: flex-end;
+      gap: 10px; padding: 0 18px; color: #fff;
+    }
+    .topbar .hint { margin-right: auto; font-size: 12px; opacity: .9; }
+    .icon-btn {
+      width: 34px; height: 34px; border-radius: 8px;
+      border: 0; background: rgba(255,255,255,.15); color: #fff; cursor: pointer;
+    }
+    .settings-menu {
+      position: absolute; right: 18px; top: 48px; width: 168px;
+      background: #fff; color: #111; border-radius: 6px;
+      box-shadow: 0 8px 24px rgba(0,0,0,.18); padding: 6px 0; z-index: 20;
+    }
+    .settings-menu a {
+      display: block; padding: 8px 14px; color: #111; text-decoration: none; font-size: 13px;
+    }
+    .settings-menu a.active {
+      background: var(--green-soft); color: var(--green-dark); font-weight: 600;
+    }
+
+    .page { max-width: 980px; margin: 18px auto 48px; padding: 0 16px; }
+    .note {
+      background: #fff7ed; border: 1px solid #fdba74; color: #9a3412;
+      padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; font-size: 12px;
+    }
+    .card {
+      background: #fff; border: 1px solid var(--border);
+      border-radius: 10px; padding: 18px 20px; margin-bottom: 14px;
+    }
+    h1 { margin: 0 0 6px; font-size: 20px; }
+    .lead { color: var(--muted); margin: 0 0 16px; }
+
+    .filters {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 1fr 1.2fr auto;
+      gap: 12px; align-items: end;
+    }
+    @media (max-width: 900px) { .filters { grid-template-columns: 1fr 1fr; } }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    input, select {
+      width: 100%; height: 36px; border: 1px solid #d1d5db;
+      border-radius: 6px; padding: 0 10px; font-size: 14px;
+    }
+    .btn {
+      height: 36px; border: 0; border-radius: 6px; padding: 0 18px;
+      font-weight: 600; cursor: pointer; font-size: 14px;
+    }
+    .btn-primary { background: var(--green); color: #fff; }
+    .btn-ghost { background: #fff; border: 1px solid #d1d5db; color: #374151; }
+    .btn-link {
+      background: none; border: 0; color: var(--green-dark);
+      font-weight: 600; cursor: pointer; font-size: 13px; padding: 0;
+      text-decoration: underline;
+    }
+
+    .hint-green {
+      background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px;
+      padding: 10px 12px; font-size: 13px; color: #166534; margin-bottom: 14px;
+    }
+
+    .plate-big {
+      font-size: 28px; font-weight: 800; letter-spacing: .04em;
+      font-family: ui-monospace, Consolas, monospace;
+    }
+    .story-head {
+      display: flex; gap: 20px; flex-wrap: wrap;
+      padding-bottom: 14px; border-bottom: 1px solid var(--border); margin-bottom: 14px;
+    }
+    .story-points p { margin: 0 0 6px; }
+
+    .audio-story { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 700px) { .audio-story { grid-template-columns: 1fr; } }
+    .audio-card {
+      border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; background: #fafafa;
+    }
+    .audio-card.ok { border-color: #86efac; background: #f0fdf4; }
+    .audio-card.bad { border-color: #fca5a5; background: #fef2f2; }
+    .audio-card .title { font-weight: 700; margin-bottom: 4px; }
+    .audio-card .desc { font-size: 13px; color: #374151; }
+
+    .timeline { list-style: none; margin: 0; padding: 0; }
+    .tl-item {
+      position: relative; padding: 0 0 18px 28px;
+      border-left: 2px solid #d1d5db; margin-left: 10px;
+    }
+    .tl-item:last-child { border-left-color: transparent; padding-bottom: 0; }
+    .tl-dot {
+      position: absolute; left: -7px; top: 4px;
+      width: 12px; height: 12px; border-radius: 50%;
+      background: #9ca3af; border: 2px solid #fff; box-shadow: 0 0 0 1px #d1d5db;
+    }
+    .tl-item.ok .tl-dot { background: var(--ok); }
+    .tl-item.bad .tl-dot { background: var(--err); }
+    .tl-item.warn .tl-dot { background: var(--warn); }
+    .tl-time { font-size: 12px; color: var(--muted); }
+    .tl-title { font-size: 15px; font-weight: 700; margin: 2px 0; }
+    .tl-body { color: #374151; }
+    .tl-who { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    /* Chi tiết kiểu người dùng — không JSON */
+    .tl-detail {
+      display: none;
+      margin-top: 10px;
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .tl-item.expanded .tl-detail { display: block; }
+    .fact-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 700px) { .fact-grid { grid-template-columns: 1fr; } }
+    .fact {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .fact.full { grid-column: 1 / -1; }
+    .fact .label {
+      font-size: 11px; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: .03em; margin-bottom: 6px;
+    }
+    .fact .value { font-size: 14px; }
+    .fact .value strong { font-weight: 700; }
+    .change-row {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      margin-top: 4px;
+    }
+    .change-box {
+      background: #f3f4f6; border-radius: 6px; padding: 6px 10px;
+      font-family: ui-monospace, Consolas, monospace; font-weight: 700;
+    }
+    .change-box.old { text-decoration: line-through; color: #6b7280; }
+    .change-box.new { background: #dcfce7; color: var(--ok); }
+    .arrow { color: var(--muted); font-weight: 700; }
+
+    .check-list { margin: 0; padding: 0; list-style: none; }
+    .check-list li {
+      display: flex; gap: 8px; align-items: flex-start;
+      padding: 4px 0; font-size: 13px;
+    }
+    .check-list .ico { flex-shrink: 0; width: 18px; text-align: center; }
+
+    .pager {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 10px; margin-top: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted);
+    }
+    .pager-btns { display: flex; gap: 6px; }
+    .pager-btns button {
+      min-width: 32px; height: 30px; border: 1px solid #d1d5db;
+      background: #fff; border-radius: 5px; cursor: pointer;
+    }
+    .pager-btns button.active {
+      background: var(--green); color: #fff; border-color: var(--green);
+    }
+
+    .muted { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="hint">Bản xem trước · Cài đặt → <strong>Monitor</strong></div>
+    <button class="icon-btn" type="button">❚❚</button>
+    <button class="icon-btn" type="button">⚙</button>
+  </div>
+  <div class="settings-menu">
+    <a href="#">Menu</a>
+    <a href="#">Nhóm quyền</a>
+    <a href="#">Phòng ban</a>
+    <a href="#">Người dùng</a>
+    <a href="#">Cấu hình</a>
+    <a href="#" class="active">Monitor</a>
+  </div>
+
+  <div class="page">
+    <div class="note">Bản xem trước giao diện. Mặc định lọc <strong>7 ngày gần nhất</strong>. Không có mã kỹ thuật / JSON.</div>
+
+    <div class="card">
+      <h1>Theo dõi lịch sử xe</h1>
+      <p class="lead">Nhập biển số để xem xe đăng ký lúc nào, ai chỉnh gì, loa gọi cân / gọi máng có lỗi không.</p>
+
+      <div class="filters">
+        <div>
+          <label>Biển số xe (bắt buộc)</label>
+          <input id="plate" value="70H-06082" placeholder="Ví dụ: 70H-06082" />
+        </div>
+        <div>
+          <label>Từ ngày</label>
+          <input type="date" id="from" />
+        </div>
+        <div>
+          <label>Đến ngày</label>
+          <input type="date" id="to" />
+        </div>
+        <div>
+          <label>Loại việc</label>
+          <select>
+            <option value="">Tất cả</option>
+            <option>Đăng ký xe</option>
+            <option>Loa gọi cân / máng</option>
+            <option>Đổi biển số</option>
+            <option>Chuyển bước xử lý</option>
+            <option>Cập nhật cân nặng</option>
+          </select>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-primary" type="button">Tìm</button>
+          <button class="btn btn-ghost" type="button" onclick="setDefaultWeek()">7 ngày gần nhất</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="hint-green">
+        Đọc như sổ nhật ký của xe. Phía trên là tóm tắt; bên dưới là từng việc theo thời gian. Bấm <strong>Xem thêm</strong> nếu muốn biết chi tiết bằng lời thường.
+      </div>
+
+      <div class="story-head">
+        <div>
+          <div class="muted" style="font-size:12px; font-weight:600;">BIỂN SỐ</div>
+          <div class="plate-big">70H-06082</div>
+        </div>
+        <div class="story-points">
+          <p>📅 <strong>Đăng ký trên app tài xế:</strong> 13/12/2026 lúc 07:12</p>
+          <p>🔢 <strong>Số thứ tự trong ngày:</strong> 42</p>
+          <p>👤 <strong>Chỉnh gần nhất:</strong> anh/chị admin.bd · đổi biển số · 11:22</p>
+        </div>
+      </div>
+
+      <p style="margin:0 0 8px; font-weight:700;">Tình trạng loa sau khi đăng ký</p>
+      <div class="audio-story">
+        <div class="audio-card ok">
+          <div class="title">🔊 Loa gọi vào cân — Bình thường</div>
+          <div class="desc">Đã có tiếng loa lúc 07:13. Khi gọi xe vào cân sẽ phát được.</div>
+        </div>
+        <div class="audio-card bad">
+          <div class="title">🔊 Loa gọi vào máng — Từng bị lỗi</div>
+          <div class="desc">Lúc đăng ký tạo loa máng bị lỗi. Nhân viên đã bấm tạo lại lúc 10:05 và đã ổn.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin:0 0 12px; font-size:16px;">Nhật ký theo thời gian</h2>
+      <ul class="timeline" id="timeline"></ul>
+      <div class="pager">
+        <div>Trang 1 / 3 · tổng 24 việc trong 7 ngày</div>
+        <div class="pager-btns">
+          <button type="button" disabled>‹</button>
+          <button type="button" class="active">1</button>
+          <button type="button">2</button>
+          <button type="button">3</button>
+          <button type="button">›</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /** Dữ liệu mẫu — chỉ dùng để vẽ giao diện người dùng */
+    const EVENTS = [
+      {
+        tone: "ok",
+        time: "13/12/2026 · 07:12",
+        title: "Xe được đăng ký trên app tài xế",
+        body: "Tài xế gửi đăng ký biển 70H-06082. Hệ thống cấp số thứ tự <strong>42</strong> trong ngày.",
+        who: "Từ: app đăng ký của tài xế",
+        facts: {
+          what: "Đăng ký xe mới",
+          who: "Tài xế (qua app)",
+          where: "App đăng ký ngoài cổng",
+          changes: null,
+          audio: [
+            { ok: true, text: "Chưa tạo loa lúc này — sẽ tạo sau khi vào hệ thống nhà máy" }
+          ]
+        }
+      },
+      {
+        tone: "ok",
+        time: "13/12/2026 · 07:12",
+        title: "Hồ sơ xe được đưa vào nhà máy",
+        body: "Hệ thống nhận đăng ký và tạo hồ sơ để các bước cân / máng xử lý tiếp.",
+        who: "Từ: hệ thống tự động",
+        facts: {
+          what: "Nhập hồ sơ vào nhà máy",
+          who: "Hệ thống tự động",
+          where: "Máy chủ nhà máy",
+          changes: null,
+          audio: [
+            { ok: true, text: "Cần tạo loa gọi cân" },
+            { ok: true, text: "Cần tạo loa gọi máng" }
+          ]
+        }
+      },
+      {
+        tone: "ok",
+        time: "13/12/2026 · 07:12",
+        title: "Bắt đầu tạo 2 tiếng loa (cân + máng)",
+        body: "Hệ thống nhờ máy tạo âm thanh làm 2 file: gọi vào cân và gọi vào máng. Gửi yêu cầu thành công.",
+        who: "Từ: hệ thống loa",
+        facts: {
+          what: "Yêu cầu tạo loa",
+          who: "Hệ thống loa",
+          where: "Hàng đợi tạo âm thanh",
+          changes: null,
+          audio: [
+            { ok: true, text: "Loa cân: đã gửi tạo" },
+            { ok: true, text: "Loa máng: đã gửi tạo" }
+          ]
+        }
+      },
+      {
+        tone: "ok",
+        time: "13/12/2026 · 07:13",
+        title: "Loa gọi vào cân — tạo xong",
+        body: "Đã có tiếng loa cân. Khi bấm gọi xe vào cân, loa sẽ đọc đúng biển này.",
+        who: "Từ: máy tạo âm thanh",
+        facts: {
+          what: "Tạo xong loa gọi cân",
+          who: "Máy tạo âm thanh",
+          where: "Lưu vào hồ sơ xe",
+          changes: null,
+          audio: [
+            { ok: true, text: "Loa cân: thành công" },
+            { ok: false, text: "Loa máng: chưa có (đang chờ)" }
+          ]
+        }
+      },
+      {
+        tone: "bad",
+        time: "13/12/2026 · 08:01",
+        title: "Loa gọi vào máng — bị lỗi",
+        body: "Không lưu được tiếng loa máng. Xe vẫn đăng ký bình thường, nhưng gọi máng có thể chưa có loa cho đến khi tạo lại.",
+        who: "Từ: máy tạo âm thanh",
+        facts: {
+          what: "Tạo loa gọi máng thất bại",
+          who: "Máy tạo âm thanh",
+          where: "Bước lưu file loa",
+          changes: null,
+          audio: [
+            { ok: true, text: "Loa cân: vẫn bình thường" },
+            { ok: false, text: "Loa máng: lỗi — không lưu được file" }
+          ]
+        }
+      },
+      {
+        tone: "",
+        time: "13/12/2026 · 09:40",
+        title: "Nhân viên gọi xe vào cân",
+        body: "Xe được chuyển sang bước gọi vào cân.",
+        who: "Người làm: nv.can · Nút bấm: Gọi vào cân",
+        facts: {
+          what: "Chuyển bước: gọi vào cân",
+          who: "nv.can",
+          where: "Màn hình Bước 3 — Gọi vào cân",
+          button: "Gọi vào cân",
+          changes: { label: "Trạng thái xử lý", from: "Đang chờ", to: "Gọi vào cân" },
+          audio: [
+            { ok: true, text: "Loa cân: sẵn sàng phát" },
+            { ok: false, text: "Loa máng: vẫn thiếu" }
+          ]
+        }
+      },
+      {
+        tone: "warn",
+        time: "13/12/2026 · 10:05",
+        title: "Nhân viên bấm tạo lại loa máng",
+        body: "Vì loa máng trước đó lỗi, nhân viên bấm nút tạo lại trên màn gọi máng.",
+        who: "Người làm: nv.mang · Nút bấm: Tạo lại loa máng",
+        facts: {
+          what: "Tạo lại loa gọi máng",
+          who: "nv.mang",
+          where: "Màn hình Bước 5 — Gọi máng",
+          button: "Tạo lại loa máng",
+          changes: null,
+          audio: [
+            { ok: true, text: "Đã gửi tạo lại loa máng" },
+            { ok: true, text: "Không phải tự động — do nhân viên bấm" }
+          ]
+        }
+      },
+      {
+        tone: "ok",
+        time: "13/12/2026 · 10:06",
+        title: "Loa gọi vào máng — đã sửa xong",
+        body: "File loa máng mới đã có. Có thể phát loa gọi vào máng bình thường.",
+        who: "Từ: máy tạo âm thanh",
+        facts: {
+          what: "Tạo lại loa máng thành công",
+          who: "Máy tạo âm thanh",
+          where: "Lưu vào hồ sơ xe",
+          changes: null,
+          audio: [
+            { ok: true, text: "Loa cân: bình thường" },
+            { ok: true, text: "Loa máng: đã có — dùng được" }
+          ]
+        }
+      },
+      {
+        tone: "warn",
+        time: "13/12/2026 · 11:22",
+        title: "Đổi biển số trên hồ sơ",
+        body: "Biển được sửa từ <strong>70H-06081</strong> sang <strong>70H-06082</strong>. Loa cũ không còn khớp biển nên hệ thống xóa và tự tạo lại 2 tiếng loa mới.",
+        who: "Người làm: admin.bd · Nút bấm: Sửa biển số",
+        facts: {
+          what: "Đổi biển số",
+          who: "admin.bd",
+          where: "Màn hình Bước 4 — Nhập cân",
+          button: "Sửa biển số",
+          changes: { label: "Biển số", from: "70H-06081", to: "70H-06082" },
+          audio: [
+            { ok: false, text: "Loa cân cũ: không khớp biển mới → đã xóa" },
+            { ok: false, text: "Loa máng cũ: không khớp biển mới → đã xóa" },
+            { ok: true, text: "Hệ thống tự tạo lại loa cân" },
+            { ok: true, text: "Hệ thống tự tạo lại loa máng" }
+          ]
+        }
+      }
+    ];
+
+    function setDefaultWeek() {
+      const to = new Date();
+      const from = new Date();
+      from.setDate(to.getDate() - 6);
+      document.getElementById("to").value = fmtDate(to);
+      document.getElementById("from").value = fmtDate(from);
+    }
+    function fmtDate(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function renderFacts(f) {
+      if (!f) return "";
+      let changeHtml = "";
+      if (f.changes) {
+        changeHtml = `
+          <div class="fact">
+            <div class="label">${esc(f.changes.label)} — trước và sau</div>
+            <div class="change-row">
+              <span class="change-box old">${esc(f.changes.from)}</span>
+              <span class="arrow">→</span>
+              <span class="change-box new">${esc(f.changes.to)}</span>
+            </div>
+          </div>`;
+      }
+      const audioItems = (f.audio || []).map(a => `
+        <li>
+          <span class="ico">${a.ok ? "✅" : "⚠️"}</span>
+          <span>${esc(a.text)}</span>
+        </li>`).join("");
+
+      return `
+        <div class="fact-grid">
+          <div class="fact">
+            <div class="label">Việc gì đã xảy ra</div>
+            <div class="value"><strong>${esc(f.what)}</strong></div>
+          </div>
+          <div class="fact">
+            <div class="label">Ai làm</div>
+            <div class="value">${esc(f.who)}</div>
+          </div>
+          <div class="fact">
+            <div class="label">Làm ở đâu</div>
+            <div class="value">${esc(f.where)}</div>
+          </div>
+          <div class="fact">
+            <div class="label">Nút bấm</div>
+            <div class="value">${esc(f.button || "Không — hệ thống tự chạy")}</div>
+          </div>
+          ${changeHtml}
+          <div class="fact full">
+            <div class="label">Loa gọi cân &amp; loa gọi máng</div>
+            <ul class="check-list">${audioItems}</ul>
+          </div>
+        </div>`;
+    }
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    function render() {
+      document.getElementById("timeline").innerHTML = EVENTS.map((e, i) => `
+        <li class="tl-item ${e.tone}" data-i="${i}">
+          <span class="tl-dot"></span>
+          <div class="tl-time">${esc(e.time)}</div>
+          <div class="tl-title">${esc(e.title)}</div>
+          <div class="tl-body">${e.body}</div>
+          <div class="tl-who">${esc(e.who)}</div>
+          <div style="margin-top:6px">
+            <button type="button" class="btn-link" onclick="toggleDetail(${i})">Xem thêm</button>
+          </div>
+          <div class="tl-detail" id="d-${i}">${renderFacts(e.facts)}</div>
+        </li>
+      `).join("");
+    }
+
+    function toggleDetail(i) {
+      document.querySelector(`.tl-item[data-i="${i}"]`).classList.toggle("expanded");
+    }
+
+    setDefaultWeek();
+    render();
+  </script>
+</body>
+</html>

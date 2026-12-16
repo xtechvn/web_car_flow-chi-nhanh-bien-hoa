@@ -1,0 +1,96 @@
+﻿@using Entities.ViewModels.Car;
+@using Entities.Models;
+@{
+    Layout = null;
+    var AllCode = (List<AllCode>)ViewBag.AllCode;
+}
+@model List<CartoFactoryModel>
+<style>
+    .badge {
+        display: inline-block;
+        padding: 5px 12px;
+        border-radius: 6px;
+        font-size: 14px;
+        font-weight: 600;
+        color: #fff;
+    }
+    .badge-danger { background-color: red; }
+    .badge-warning { background-color: orange; }
+    .badge-success { background-color: #4BAC4D; }
+</style>
+
+<table class="data-table">
+    <thead>
+        <tr>
+            <th class="pin pin-stt">STT</th>
+            <th class="pin pin-time th-stack">Giờ đăng ký<br /><span class="th-sub">online</span></th>
+            <th class="pin pin-plate th-stack">Biển số<br /><span class="th-sub">xe</span></th>
+            <th class="text-left th-stack">Mã số<br /><span class="th-sub">khách hàng</span></th>
+            <th class="th-stack">Tên lái xe<br /><span class="th-sub">+ SĐT</span></th>
+            <th class="th-stack">Tải trọng xe<br /><span class="th-sub">(kg)</span></th>
+            <th class="th-stack">KH<br /><span class="th-sub">ghi chú</span></th>
+            <th class="th-stack">BV<br /><span class="th-sub">ghi chú</span></th>
+            <th class="th-stack">TT<br /><span class="th-sub">đăng kiểm</span></th>
+            <th class="th-stack">Tình trạng<br /><span class="th-sub">xe</span></th>
+            <th class="th-stack">Phân loại<br /><span class="th-sub">(bao/xá)</span></th>
+        </tr>
+    </thead>
+    <tbody id="dataBody-@ViewBag.type">
+        @if (Model != null && Model.Count > 0)
+        {
+            @foreach (var item in Model)
+            {
+                var timeVal = item.RegisterDateOnline != null
+                    ? ((DateTime)item.RegisterDateOnline).ToString(CmsDateDisplay.DateTimeFormat)
+                    : "";
+                <tr class="CartoFactory_@item.Id" data-queue="@timeVal">
+                    <td class="pin pin-stt">@item.RecordNumber</td>
+                    <td class="pin pin-time">@timeVal</td>
+                    <td class="pin pin-plate em-plate"><b>@item.VehicleNumber</b></td>
+                    <td class="name-td text-left">@item.CustomerName</td>
+                    <td>
+                        <div>@item.DriverName</div>
+                        <div>@item.PhoneNumber</div>
+                    </td>
+                    <td>@item.VehicleLoad</td>
+                    <td>@item.LicenseNumber</td>
+                    <td><textarea class="BV_Note" name="BV_Note">@item.ProtectNotes</textarea></td>
+                    <td>
+                        @{
+                            switch (item.TrangThai)
+                            {
+                                case 1:
+                                    <span class="badge badge-warning">Chưa có</span>
+                                    break;
+                                case 2:
+                                    <span class="badge badge-success">Còn hạn</span>
+                                    break;
+                                case 3:
+                                    <span class="badge badge-warning">Sắp hết hạn</span>
+                                    break;
+                                case 4:
+                                    <span class="badge badge-danger">Hết hạn</span>
+                                    break;
+                            }
+                        }
+                    </td>
+                    <td>
+                        <div class="status-dropdown">
+                            <button class="dropdown-toggle" data-options='[
+                                @foreach (var allcode in AllCode)
+                                {
+                                    @:{"text":"@allcode.Description","value":"@allcode.CodeValue"}@(allcode != AllCode.Last() ? "," : "")
+                                }
+                            ]'>
+                                @item.VehicleStatusName
+                            </button>
+                        </div>
+                    </td>
+                    <td>
+                        @(item.GoodsType == 1 ? "Hàng xá" : item.GoodsType == 0 ? "Hàng bao" : "")
+                    </td>
+                </tr>
+            }
+        }
+    </tbody>
+</table>

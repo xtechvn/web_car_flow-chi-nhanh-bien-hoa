@@ -1,0 +1,76 @@
+﻿@using Entities.ViewModels
+@using Entities.ViewModels.Car;
+@using Entities.Models;
+@using Utilities;
+@using Utilities.Contants;
+@{
+
+    var title = "Báo cáo thống kê ngày";
+}
+@model List<VehicleInspectionTimeProductDeliveryModel>
+
+<table class="data-table">
+    <thead>
+        <tr>
+            <th>STT</th>
+            <th class="th-stack">Giờ đăng ký<br /><span class="th-sub">online</span></th>
+            <th class="th-stack">Giờ<br /><span class="th-sub">đăng tải</span></th>
+            <th class="th-stack">Biển số<br /><span class="th-sub">xe</span></th>
+            <th class="th-stack" style="min-width: 200px !important;">Tên KH<br /><span class="th-sub">(Trại, đại lý)</span></th>
+            <th class="th-stack">TL hàng<br /><span class="th-sub">cho phép</span></th>
+            <th>Máng</th>
+            <th class="th-stack">Xe<br /><span class="th-sub">nâng</span></th>
+            <th class="th-stack">Giờ xe<br /><span class="th-sub">vào máng</span></th>
+            <th class="th-stack">Giờ xe<br /><span class="th-sub">ra máng</span></th>
+            <th class="th-stack">Cân<br /><span class="th-sub">vào</span></th>
+            <th class="th-stack">Cân<br /><span class="th-sub">ra</span></th>
+            <th class="th-stack">NET<br /><span class="th-sub">WEIGHT</span></th>
+            <th class="th-stack">T.Lương<br /><span class="th-sub">đơn hàng</span></th>
+            <th class="th-stack">Số<br /><span class="th-sub">bao</span></th>
+            <th class="th-stack">Trừ<br /><span class="th-sub">bì</span></th>
+            <th>Lệch</th>
+            <th>LIMIT</th>
+            <th>Duyệt</th>
+            <th class="th-stack">Giờ<br /><span class="th-sub">cân vào</span></th>
+            <th class="th-stack">Giờ<br /><span class="th-sub">cân ra</span></th>       
+        </tr>
+    </thead>
+    <tbody>
+
+        @if (Model != null && Model.Count > 0)
+        {
+            foreach (var item in Model)
+            {
+                <tr>
+                    <td>@item.RecordNumber</td>
+                    <td>@(item.RegisterDateOnline != null ? item.RegisterDateOnline.Value.ToString(CmsDateDisplay.DateTimeFormat) : "")</td>
+                    <td>@(item.VehicleArrivalDate != null ? item.VehicleArrivalDate.Value.ToString(CmsDateDisplay.DateTimeFormat) : "")</td>
+                    <td>@item.VehicleNumber</td>
+                    <td style="min-width: 200px !important;">
+                        <div style="white-space: pre-line;">
+                            @item.CustomerName
+                        </div>
+                    </td>
+                    <td>@item.VehicleWeightMax</td>
+                    <td>@item.TroughTypes</td>
+
+                    <td>@item.Forklift</td>
+                    <td>@(item.VehicleWeighingTimeComeIn != null ? item.VehicleWeighingTimeComeIn.Value.ToString(CmsDateDisplay.DateTimeFormat) : "")</td> @*bước 1*@
+                    <td>@(item.VehicleWeighingTimeComeOut != null ? item.VehicleWeighingTimeComeOut.Value.ToString(CmsDateDisplay.DateTimeFormat) : "")</td>@*Bước 3*@
+                    <td>@CmsNumberFormat.KgOrZero(item.VehicleWeightIn)</td>
+                    <td>@CmsNumberFormat.KgOrZero(item.VehicleWeightOut)</td>
+                    <td>@CmsNumberFormat.KgOrZero(item.NetWeight)</td>
+                    <td>@CmsNumberFormat.Dec(item.OrderWeight)</td>
+                    <td>@CmsNumberFormat.Dec(item.TotalBag)</td>
+                    <td>@CmsNumberFormat.Dec(item.DeductionWeight)</td>
+                    <td>@CmsNumberFormat.KgOrZero(item.DifferenceWeight)</td>
+                    <td>@item.LimitValue</td>
+                    <td>@item.ApproveStatus</td>
+                    <td>@(item.VehicleTroughTimeComeOut != null ? item.VehicleTroughTimeComeOut.Value.ToString(CmsDateDisplay.DateTimeFormat) : "")</td> @*bước 1*@
+                    <td>@(item.VehicleWeighingTimeComplete != null ? item.VehicleWeighingTimeComplete.Value.ToString(CmsDateDisplay.DateTimeFormat) : "")</td> @*bước 1*@
+                </tr>
+            }
+        }
+       
+    </tbody>
+</table>

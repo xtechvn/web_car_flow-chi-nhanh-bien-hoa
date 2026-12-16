@@ -1,0 +1,73 @@
+@{
+    ViewData["Title"] = "B6 Cân ra";
+}
+<main class="main-section cms-page">
+    <div class="cms-section is-wi-rows-collapsed" id="lv_pending_section">
+        <div class="cms-head cms-head--flow">
+            <div class="cms-head__title">
+                <a href="/" class="btn-back">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+                        <path d="M19 12H5M5 12L12 19M5 12L12 5" stroke="#344054" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                </a>
+                <h2>Danh sách xe đã cân ra</h2>
+            </div>
+            @await Component.InvokeAsync("FlowJumpSteps")
+            <div class="cms-head__actions">
+                <button type="button" class="cms-btn cms-btn--primary" id="btn_import_obd" title="Import file Excel OBD (cùng mẫu Cấu hình OBD)">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <path d="M17 8l-5-5-5 5"></path>
+                        <path d="M12 3v12"></path>
+                    </svg>
+                    Import OBD
+                </button>
+                <input type="file" id="obd_import_file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none;">
+                <div class="cms-filters">
+                    <select id="goods_filter_shared" class="goods-filter" title="Lọc loại hàng (áp dụng cả 2 bảng)">
+                        <option value="">Tất cả loại hàng</option>
+                        <option value="0">Hàng bao</option>
+                        <option value="1">Hàng xá</option>
+                    </select>
+                    <input type="text" id="input_list_vehicles_filter" class="cms-filter-input" placeholder="Biển số hoặc số OBD">
+                </div>
+            </div>
+        </div>
+        <div class="obd-import-alert" id="obd_import_errors" style="display:none;">
+            <div class="obd-import-alert__head">
+                <span id="obd_import_errors_title"></span>
+                <button type="button" class="obd-import-alert__close" id="obd_import_errors_close" title="Đóng">&times;</button>
+            </div>
+            <ul id="obd_import_errors_list"></ul>
+        </div>
+        <div class="weighed-legend">
+            <div class="weighed-legend__left">
+                <span class="leg leg-obd">Vàng: dữ liệu từ OBD / hệ thống</span>
+                <span class="leg leg-user">Xanh dương: người dùng nhập</span>
+                <span class="leg leg-note">Di chuột vào dấu ? trên từng cột để xem công thức / nguồn dữ liệu.</span>
+            </div>
+        </div>
+        <div class="cms-table" id="data_chua_xu_ly"></div>
+        <div class="cms-processed-footer" id="lv_pending_footer" style="display:none;">
+            <button type="button" class="cms-processed-toggle js-lv-pending-toggle" aria-expanded="false">Xem thêm [0] xe</button>
+        </div>
+    </div>
+
+    <div class="cms-section is-processed-collapsed" id="lv_processed_section">
+        <div class="cms-head">
+            <h2 class="cms-section__label">Đã xử lý
+                <button type="button" class="cms-processed-toggle js-lv-processed-toggle" aria-expanded="false" style="display:none;">Xem thêm [0] xe</button>
+            </h2>
+        </div>
+        <div class="cms-processed-body">
+            <div class="cms-table" id="data_da_xu_ly"></div>
+        </div>
+    </div>
+    <div id="dropdown-container"></div>
+</main>
+@section scripts {
+    <script src="~/modules/obd-token.js?v=13" asp-append-version="true"></script>
+    <script src="~/modules/multi-weight.js?v=1" asp-append-version="true"></script>
+    <script src="~/modules/inspection-realtime.js?v=1" asp-append-version="true"></script>
+    <script src="~/modules/listVehicles.js?v=67" asp-append-version="true"></script>
+}

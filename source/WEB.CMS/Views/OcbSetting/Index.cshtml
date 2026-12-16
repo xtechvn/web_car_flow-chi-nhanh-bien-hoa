@@ -1,0 +1,694 @@
+﻿@{
+    ViewData["Title"] = "Cấu hình OBD";
+}
+<style>
+    .obd-page {
+        --obd-primary: #3b8a2f;
+        --obd-primary-light: #e8f3e6;
+        --obd-orange: #f07c2a;
+        --obd-orange-light: #fdeee2;
+        --obd-border: #e5e7eb;
+        --obd-text: #111827;
+        --obd-muted: #6b7280;
+        background: #fff;
+    }
+
+    .obd-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 12px;
+    }
+
+    .obd-head__title {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .obd-head__icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 8px;
+        background: var(--obd-primary-light);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .obd-head__title h2 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--obd-text);
+    }
+
+    .obd-head__title p {
+        margin: 2px 0 0;
+        font-size: 11px;
+        color: var(--obd-muted);
+    }
+
+    .obd-head__actions {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+    }
+
+    .obd-search {
+        position: relative;
+    }
+
+    .obd-search input {
+        width: 234px;
+        height: 28px;
+        padding: 0 10px 0 28px;
+        border: 1px solid #d1d5db;
+        border-radius: 5px;
+        font-size: 10px;
+    }
+
+    .obd-search svg {
+        position: absolute;
+        left: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+    }
+
+    .obd-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 28px;
+        padding: 0 14px;
+        border: 1px solid transparent;
+        border-radius: 5px;
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+    .obd-btn--primary {
+        background: var(--obd-primary);
+        color: #fff;
+        padding: 0 20px;
+    }
+
+    .obd-btn--primary:hover {
+        opacity: .9;
+    }
+
+    .obd-btn--outline {
+        background: #fff;
+        border-color: #d1d5db;
+        color: var(--obd-text);
+        font-weight: 500;
+    }
+
+    .obd-btn--outline:hover {
+        background: #f9fafb;
+    }
+
+    .obd-filter {
+        display: flex;
+        align-items: flex-end;
+        gap: 22px;
+        padding: 10px 12px 12px;
+        border: 1px solid var(--obd-border);
+        border-radius: 6px;
+        background: #f9fafb;
+        margin-bottom: 10px;
+    }
+
+    .obd-filter__item label {
+        display: block;
+        font-size: 10px;
+        color: var(--obd-text);
+        margin-bottom: 5px;
+    }
+
+    .obd-filter__item select {
+        width: 168px;
+        height: 28px;
+        padding: 0 26px 0 9px;
+        border: 1px solid #d1d5db;
+        border-radius: 5px;
+        font-size: 10px;
+        background: #fff url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1L5 5L9 1" stroke="%23374151" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>') no-repeat right 10px center;
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        appearance: none;
+        cursor: pointer;
+    }
+
+    .obd-filter .obd-btn--outline {
+        margin-left: auto;
+        align-self: center;
+    }
+
+    .obd-stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+        margin-bottom: 12px;
+    }
+
+    .obd-stat {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 12px;
+        border: 1px solid var(--obd-border);
+        border-radius: 6px;
+    }
+
+    .obd-stat--total, .obd-stat--active {
+        background: #f7fbf6;
+    }
+
+    .obd-stat--paused {
+        background: #fffaf6;
+    }
+
+    .obd-stat__icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .obd-stat--total .obd-stat__icon, .obd-stat--active .obd-stat__icon {
+        background: var(--obd-primary-light);
+    }
+
+    .obd-stat--paused .obd-stat__icon {
+        background: var(--obd-orange-light);
+    }
+
+    .obd-stat__label {
+        font-size: 10px;
+        color: var(--obd-text);
+    }
+
+    .obd-stat__value {
+        font-size: 18px;
+        font-weight: 700;
+        line-height: 1.3;
+        color: var(--obd-primary);
+    }
+
+    .obd-stat--paused .obd-stat__value {
+        color: var(--obd-orange);
+    }
+
+    .obd-stat__unit {
+        font-size: 9px;
+        color: var(--obd-muted);
+    }
+
+    .obd-table {
+        border: 1px solid var(--obd-border);
+        border-radius: 6px;
+        overflow-x: auto;
+    }
+
+    .obd-table .data-table {
+        min-width: 100%;
+        width: max-content;
+    }
+
+    .obd-table .data-table th {
+        background: #f9fafb;
+        color: var(--obd-text);
+        font-weight: 600;
+        padding: 9px 8px;
+        text-align: center;
+        white-space: nowrap;
+    }
+
+    .obd-table .data-table td {
+        padding: 9px 8px;
+        text-align: center;
+        color: var(--obd-text);
+        white-space: nowrap;
+    }
+
+    .obd-table .data-table td.obd-desc {
+        white-space: normal;
+        max-width: 280px;
+    }
+
+    .obd-table .data-table td.text-left {
+        text-align: left;
+    }
+
+    .obd-table .data-table td.text-right {
+        text-align: right;
+    }
+
+    .obd-table .data-table td.fw-600 {
+        font-weight: 600;
+    }
+
+    .obd-sort {
+        cursor: pointer;
+        user-select: none;
+    }
+
+    .obd-sort svg {
+        vertical-align: middle;
+        margin-left: 4px;
+    }
+
+    .obd-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .obd-actions .icon-more {
+        cursor: pointer;
+        display: inline-flex;
+    }
+
+    .obd-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 10px;
+        font-size: 10px;
+        color: var(--obd-text);
+    }
+
+    .obd-pagination {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .obd-pagination a {
+        width: 24px;
+        height: 24px;
+        border: 1px solid var(--obd-border);
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10px;
+        color: var(--obd-text);
+        text-decoration: none;
+        background: #fff;
+    }
+
+    .obd-pagination a.active {
+        background: var(--obd-primary);
+        border-color: var(--obd-primary);
+        color: #fff;
+        font-weight: 600;
+    }
+
+    .obd-pagination a:hover:not(.active) {
+        background: #f3f4f6;
+    }
+
+    .obd-foot select {
+        width: 80px;
+        height: 24px;
+        padding: 0 22px 0 10px;
+        border: 1px solid #d1d5db;
+        border-radius: 4px;
+        font-size: 10px;
+        background: #fff url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1L5 5L9 1" stroke="%23374151" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>') no-repeat right 8px center;
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        appearance: none;
+        cursor: pointer;
+    }
+
+    .obd-import {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 4px;
+    }
+
+    .obd-import__buttons {
+        display: flex;
+        gap: 10px;
+    }
+
+    .obd-import__hint {
+        font-size: 10px;
+        color: var(--obd-muted);
+        white-space: nowrap;
+        overflow-x: auto;
+        text-align: right;
+        margin: -4px 0 10px;
+        line-height: 1.4;
+    }
+
+    .obd-filter__item input[type=date] {
+        width: 150px;
+        height: 28px;
+        padding: 0 9px;
+        border: 1px solid #d1d5db;
+        border-radius: 5px;
+        font-size: 10px;
+        background: #fff;
+    }
+
+    .obd-filter__item select {
+        width: 180px;
+    }
+
+    #magnific-popup-large.obd-history-popup {
+        width: 95vw;
+        max-width: 1100px;
+    }
+
+    .obd-btn-history {
+        display: inline-flex;
+        cursor: pointer;
+    }
+
+    .obd-btn-history:hover svg {
+        stroke: var(--obd-primary);
+    }
+
+    .obd-filter__item select:disabled {
+        background-color: #f3f4f6;
+        cursor: not-allowed;
+    }
+
+    .obd-filter .obd-search input {
+        width: 220px;
+    }
+
+    .obd-banner {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        margin-bottom: 10px;
+        border-radius: 6px;
+        font-size: 11px;
+        border: 1px solid var(--obd-border);
+        background: #f9fafb;
+        color: var(--obd-text);
+    }
+
+    .obd-banner--latest {
+        background: var(--obd-primary-light);
+        border-color: #c7e2c2;
+        color: #24601b;
+    }
+
+    .obd-banner--old {
+        background: var(--obd-orange-light);
+        border-color: #f7c9a5;
+        color: #9a4a10;
+    }
+
+    .obd-banner__link {
+        margin-left: auto;
+        font-weight: 600;
+        color: inherit;
+        text-decoration: underline;
+        cursor: pointer;
+    }
+
+    .obd-table-toolbar {
+        display: flex;
+        justify-content: flex-end;
+        margin-bottom: 8px;
+    }
+
+    .obd-errors {
+        display: none;
+        margin-bottom: 10px;
+        padding: 10px 12px;
+        border: 1px solid #f5c2c0;
+        border-radius: 6px;
+        background: #fdf1f0;
+        color: #9b1c1c;
+        font-size: 11px;
+    }
+
+    .obd-errors--success {
+        border-color: #c7e2c2;
+        background: var(--obd-primary-light);
+        color: #24601b;
+    }
+
+    .obd-errors--success .obd-errors__head {
+        margin-bottom: 0;
+    }
+
+    .obd-errors__head {
+        display: flex;
+        justify-content: space-between;
+        font-weight: 600;
+        margin-bottom: 6px;
+    }
+
+    .obd-errors__close {
+        cursor: pointer;
+        font-weight: 700;
+    }
+
+    .obd-errors ul {
+        margin: 0;
+        padding-left: 18px;
+        max-height: 180px;
+        overflow-y: auto;
+    }
+
+    .obd-stat--version {
+        background: #f6f8fd;
+    }
+
+    .obd-stat--version .obd-stat__icon {
+        background: #e3eafb;
+    }
+
+    .obd-stat--version .obd-stat__value {
+        color: #2f5bb7;
+    }
+
+    .obd-stat--weight {
+        background: #fffaf6;
+    }
+
+    .obd-stat--weight .obd-stat__icon {
+        background: var(--obd-orange-light);
+    }
+
+    .obd-stat--weight .obd-stat__value {
+        color: var(--obd-orange);
+    }
+
+    .obd-inline-input {
+        width: 100%;
+        min-width: 110px;
+        height: 26px;
+        padding: 0 8px;
+        border: 1px solid var(--obd-primary);
+        border-radius: 4px;
+        font-size: 11px;
+    }
+
+    .obd-btn--sm {
+        height: 24px;
+        padding: 0 10px;
+        font-size: 10px;
+    }
+
+    .obd-btn:disabled {
+        opacity: .5;
+        cursor: not-allowed;
+    }
+
+    .obd-btn-edit {
+        cursor: pointer;
+    }
+
+    .obd-new-row td {
+        background: #fbfdf9;
+    }
+
+    .obd-row-just-added td {
+        background: var(--obd-primary-light);
+        animation: obd-row-flash 1.5s ease;
+    }
+
+    @@keyframes obd-row-flash {
+        0% { background: #c7e2c2; }
+        100% { background: var(--obd-primary-light); }
+    }
+
+    .obd-badge-new {
+        display: inline-block;
+        padding: 1px 6px;
+        border-radius: 8px;
+        background: var(--obd-primary);
+        color: #fff;
+        font-size: 9px;
+        font-weight: 600;
+    }
+
+    .obd-empty-row td {
+        color: var(--obd-muted);
+        padding: 24px 8px !important;
+    }
+
+    .obd-pagination a.disabled {
+        pointer-events: none;
+        opacity: .4;
+    }
+</style>
+
+<main class="main-section obd-page">
+    <div class="obd-head">
+        <div class="obd-head__title">
+            <a href="/" class="btn-back">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <path d="M19 12H5M5 12L12 19M5 12L12 5" stroke="#344054" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+                </svg>
+            </a>
+            <div class="obd-head__icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3b8a2f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                </svg>
+            </div>
+            <div>
+                <h2>Cấu hình OBD</h2>
+                <p>Quản lý Delivery (OBD) và dữ liệu SAP theo ngày / version</p>
+            </div>
+        </div>
+        <div class="obd-head__actions">
+            <div class="obd-import">
+                <div class="obd-import__buttons">
+                    <button type="button" class="obd-btn obd-btn--primary" id="btn_import_obd">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <path d="M17 8l-5-5-5 5"></path>
+                            <path d="M12 3v12"></path>
+                        </svg>
+                        Thêm cấu hình OBD
+                    </button>
+                    <input type="file" id="obd_import_file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none;">
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="obd-import__hint">
+        Chỉ nhận file .xlsx, tối đa @ViewBag.ImportMaxFileSizeMb MB / @CmsNumberFormat.Kg((int)ViewBag.ImportMaxRows) dòng.
+        Hàng 1 là tiêu đề cột. Mỗi lần import tạo một version mới.
+    </div>
+
+    <div class="obd-errors" id="obd_import_errors">
+        <div class="obd-errors__head">
+            <span id="obd_import_errors_title">File import không hợp lệ</span>
+            <span class="obd-errors__close" id="obd_import_errors_close" title="Đóng">&times;</span>
+        </div>
+        <ul id="obd_import_errors_list"></ul>
+    </div>
+
+    <div class="obd-filter" id="obd_filter">
+        <div class="obd-filter__item">
+            <label for="obd_keyword">Delivery (OBD)</label>
+            <div class="obd-search">
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#3b8a2f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <path d="M21 21l-4.35-4.35"></path>
+                </svg>
+                <input type="text" id="obd_keyword" placeholder="Nhập mã Delivery để tìm..." maxlength="18" inputmode="numeric">
+            </div>
+        </div>
+        <div class="obd-filter__item">
+            <label for="obd_loading_date">Ngày nghiệp vụ</label>
+            <input type="date" id="obd_loading_date" value="@ViewBag.BusinessDate" data-business-date="@ViewBag.BusinessDate">
+        </div>
+        <div class="obd-filter__item">
+            <label for="obd_version">Version</label>
+            <select id="obd_version" disabled>
+                <option value="">--</option>
+            </select>
+        </div>
+        <button type="button" class="obd-btn obd-btn--outline" id="btn_reset_obd">
+            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M23 4v6h-6"></path>
+                <path d="M1 20v-6h6"></path>
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+            Đặt lại
+        </button>
+    </div>
+
+    <div class="obd-banner" id="obd_version_banner">Đang tải thông tin version...</div>
+
+    <div class="obd-stats" id="obd_stats">
+        <div class="obd-stat obd-stat--total">
+            <div class="obd-stat__icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3b8a2f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+                    <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+                    <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+                </svg>
+            </div>
+            <div>
+                <div class="obd-stat__label">Tổng OBD</div>
+                <div class="obd-stat__value" id="obd_total">0</div>
+                <div class="obd-stat__unit">Delivery khác nhau trong version đang xem</div>
+            </div>
+        </div>
+        <div class="obd-stat obd-stat--version">
+            <div class="obd-stat__icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2f5bb7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+                    <path d="M2 17l10 5 10-5"></path>
+                    <path d="M2 12l10 5 10-5"></path>
+                </svg>
+            </div>
+            <div>
+                <div class="obd-stat__label">Tổng version</div>
+                <div class="obd-stat__value" id="obd_total_version">0</div>
+                <div class="obd-stat__unit">Số version của ngày đang xem</div>
+            </div>
+        </div>
+        <div class="obd-stat obd-stat--weight">
+            <div class="obd-stat__icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f07c2a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M6 7h12l2 13H4L6 7z"></path>
+                    <path d="M9 7a3 3 0 0 1 6 0"></path>
+                </svg>
+            </div>
+            <div>
+                <div class="obd-stat__label">Tổng Net Weight</div>
+                <div class="obd-stat__value" id="obd_total_weight">0</div>
+                <div class="obd-stat__unit">kg - của version đang xem</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="obd-table-toolbar">
+        <button type="button" class="obd-btn obd-btn--outline" id="btn_add_row_obd" title="Chỉ thêm được khi đang xem ngày hiện tại và version mới nhất">
+            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="2.5" stroke-linecap="round">
+                <path d="M12 5v14M5 12h14"></path>
+            </svg>
+            Thêm dòng
+        </button>
+    </div>
+
+    <div id="grid_data"></div>
+</main>
+
+@section scripts {
+    <script type="text/javascript" src="~/modules/obdsetting.js?v=10"></script>
+}

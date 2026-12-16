@@ -1,0 +1,39 @@
+﻿@{
+    Layout = null;
+}
+<form id="form_update_name" class="cms-quick-edit" onsubmit="return false">
+    <input type="hidden" id="Id" name="Id" value="@ViewBag.Id" />
+    <div class="cms-quick-edit__body">
+        <div class="cms-quick-edit__field">
+            <label class="cms-quick-edit__label" for="VehicleNumber">Biển số xe</label>
+            <input type="text" id="VehicleNumber" name="VehicleNumber" class="cms-quick-edit__input"
+                   value="@ViewBag.vehicleNumber" placeholder="VD: 51C-12345" maxlength="20"
+                   autocomplete="off" spellcheck="false" />
+            <p class="cms-quick-edit__hint">Chỉ chữ, số và dấu gạch ngang</p>
+        </div>
+    </div>
+    <div class="cms-quick-edit__actions">
+        <button type="button" class="cms-quick-edit__btn cms-quick-edit__btn--ghost cancel">Bỏ qua</button>
+        <button type="button" class="cms-quick-edit__btn cms-quick-edit__btn--primary js-quick-edit-save">Cập nhật</button>
+    </div>
+</form>
+<script>
+    (function () {
+        var $el = $('#magnific-popup-small #VehicleNumber');
+        if (!$el.length) $el = $('#VehicleNumber');
+        if (!$el.length) return;
+        $el.off('input.plate').on('input.plate', function () {
+            var pos = this.selectionStart;
+            var value = this.value.toUpperCase().replace(/[^A-Z0-9-]/g, '');
+            var dash = value.indexOf('-');
+            if (dash >= 0) {
+                value = value.slice(0, dash + 1) + value.slice(dash + 1).replace(/-/g, '');
+            }
+            this.value = value;
+            if (typeof pos === 'number') {
+                this.setSelectionRange(Math.min(pos, value.length), Math.min(pos, value.length));
+            }
+        });
+        setTimeout(function () { $el.trigger('focus').select(); }, 50);
+    })();
+</script>

@@ -1,0 +1,500 @@
+@using Entities.Models
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Cấu hình";
+    var LOAD_TYPE = (List<AllCode>)ViewBag.TIME_RESET;
+    var WEIGHT_RATIO = ViewBag.WEIGHT_RATIO as AllCode;
+    decimal weightRatioValue = 1.1m;
+    if (ViewBag.WEIGHT_RATIO_VALUE != null)
+    {
+        decimal.TryParse(Convert.ToString(ViewBag.WEIGHT_RATIO_VALUE), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out weightRatioValue);
+    }
+    var DATE_FORMAT_ROW = ViewBag.DATE_FORMAT_ROW as AllCode;
+    var dateFormat = (ViewBag.DATE_FORMAT as string) ?? "dd/MM/yyyy";
+    var isShortYear = dateFormat == "dd/MM/yy";
+    var TROUGH_AUDIO = (ViewBag.TROUGH_AUDIO as List<AllCode>) ?? new List<AllCode>();
+    string TroughLabel(short code) => code == 9 ? "Hàng xá" : $"Máng {code}";
+    string TroughFileName(short code) => code == 9 ? "hang_xa.mp3" : $"so_{code}.mp3";
+    var cutOffId = (LOAD_TYPE != null && LOAD_TYPE.Count > 0) ? LOAD_TYPE[0].Id : 0;
+    var cutOffLabel = (LOAD_TYPE != null && LOAD_TYPE.Count > 0) ? (LOAD_TYPE[0].Description ?? "Cut-off time") : "Cut-off time";
+    var cutOffTime = (LOAD_TYPE != null && LOAD_TYPE.Count > 0 && LOAD_TYPE[0].UpdateTime.HasValue)
+        ? LOAD_TYPE[0].UpdateTime.Value.ToString("HH:mm")
+        : "";
+    var cutOffTimeFull = (LOAD_TYPE != null && LOAD_TYPE.Count > 0 && LOAD_TYPE[0].UpdateTime.HasValue)
+        ? LOAD_TYPE[0].UpdateTime.Value.ToString("HH:mm:ss")
+        : "—";
+}
+<style>
+    .cfg-page {
+        max-width: 920px;
+        margin: 0 auto;
+        padding: 24px 16px 40px;
+    }
+    .cfg-page .table-head {
+        margin-top: 0;
+        margin-bottom: 20px;
+        padding-top: 4px;
+    }
+    .cfg-section {
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        margin-bottom: 16px;
+        overflow: hidden;
+        box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+    }
+    .cfg-section__head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 16px 20px;
+        border-bottom: 1px solid #f3f4f6;
+        background: #fafafa;
+    }
+    .cfg-section__title {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 700;
+        color: #111827;
+        line-height: 1.3;
+    }
+    .cfg-section__desc {
+        margin: 4px 0 0;
+        font-size: 13px;
+        color: #6b7280;
+        line-height: 1.45;
+    }
+    .cfg-section__body {
+        padding: 18px 20px;
+    }
+    .cfg-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px 16px;
+    }
+    .cfg-label {
+        min-width: 140px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #374151;
+    }
+    .cfg-value {
+        font-size: 15px;
+        font-weight: 700;
+        color: #111827;
+        font-variant-numeric: tabular-nums;
+    }
+    .cfg-actions {
+        margin-left: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+    }
+    .cfg-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: 34px;
+        padding: 0 14px;
+        border-radius: 8px;
+        border: 1px solid #d0d5dd;
+        background: #fff;
+        color: #344054;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+    }
+    .cfg-btn:hover {
+        background: #f9fafb;
+        border-color: #98a2b3;
+    }
+    .cfg-btn--primary {
+        background: #3b8a2f;
+        border-color: #3b8a2f;
+        color: #fff;
+    }
+    .cfg-btn--primary:hover {
+        background: #2f7226;
+        border-color: #2f7226;
+        color: #fff;
+    }
+    .cfg-btn--ghost {
+        background: transparent;
+        border-color: transparent;
+        color: #638C1C;
+        padding: 0 8px;
+    }
+    .cfg-btn--ghost:hover {
+        background: #f0f7ef;
+    }
+    .cfg-edit {
+        display: none;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+    }
+    .cfg-edit.is-open {
+        display: flex;
+    }
+    .cfg-view.is-hidden {
+        display: none !important;
+    }
+    .cfg-input {
+        height: 36px;
+        padding: 0 12px;
+        border: 1px solid #d0d5dd;
+        border-radius: 8px;
+        font-size: 14px;
+        color: #111827;
+        background: #fff;
+        max-width: 140px;
+        box-sizing: border-box;
+    }
+    .cfg-input:focus {
+        outline: none;
+        border-color: #3b8a2f;
+        box-shadow: 0 0 0 3px rgba(59, 138, 47, 0.15);
+    }
+    .cfg-radio-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    .cfg-radio {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 148px;
+        padding: 10px 14px;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        background: #fff;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 600;
+        color: #111827;
+        user-select: none;
+        transition: border-color .15s, background .15s, box-shadow .15s;
+    }
+    .cfg-radio:hover {
+        border-color: #86b882;
+        background: #f7fbf6;
+    }
+    .cfg-radio:has(input:checked) {
+        border-color: #3b8a2f;
+        background: #f0f7ef;
+        box-shadow: 0 0 0 3px rgba(59, 138, 47, 0.12);
+    }
+    .cfg-radio input {
+        margin: 0;
+        accent-color: #3b8a2f;
+    }
+    .cfg-note {
+        margin-top: 14px;
+        padding: 12px 14px;
+        border-radius: 8px;
+        background: #f8fafc;
+        border: 1px solid #e5e7eb;
+        color: #475467;
+        font-size: 13px;
+        line-height: 1.55;
+    }
+    .cfg-note strong {
+        color: #111827;
+    }
+    .cfg-note ul {
+        margin: 8px 0 0;
+        padding-left: 18px;
+    }
+    .cfg-note li {
+        margin: 2px 0;
+    }
+    .Zebra_DatePicker {
+        background: #fff;
+        border: 1px solid #aaa;
+        border-radius: 4px;
+        box-shadow: 0 0 10px #ccc;
+        color: #222;
+        font: 13px Tahoma, Arial, Helvetica, sans-serif;
+        padding: 5px;
+        position: absolute;
+        z-index: 99999;
+    }
+    .Zebra_DatePicker * { box-sizing: content-box !important; padding: 0; }
+    .Zebra_DatePicker table { border-collapse: collapse; width: 100%; }
+    .Zebra_DatePicker th, .Zebra_DatePicker td {
+        border-radius: 4px; padding: 5px; cursor: pointer; text-align: center; min-width: 25px; width: 25px;
+    }
+    .Zebra_DatePicker .dp_body .dp_current { color: #3a87ad; }
+    .Zebra_DatePicker .dp_body .dp_selected { background: #337ab7; color: #fff; }
+    .Zebra_DatePicker .dp_body .dp_hover { background: #dedede; }
+    .Zebra_DatePicker .dp_timepicker .dp_disabled {
+        border: none; color: #222; font-size: 39px; font-weight: bold;
+    }
+    .Zebra_DatePicker .dp_time_separator div { position: relative; }
+    .Zebra_DatePicker .dp_time_separator div:after {
+        content: ":"; color: #222; font-size: 37px; left: 100%; position: absolute;
+    }
+    .Zebra_DatePicker.dp_hidden { display: none; }
+    .cfg-trough-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+    }
+    .cfg-trough-table th,
+    .cfg-trough-table td {
+        padding: 10px 8px;
+        border-bottom: 1px solid #f3f4f6;
+        text-align: left;
+        vertical-align: middle;
+    }
+    .cfg-trough-table th {
+        font-size: 12px;
+        font-weight: 600;
+        color: #6b7280;
+        background: #fafafa;
+    }
+    .cfg-trough-table tr:last-child td {
+        border-bottom: none;
+    }
+    .cfg-trough-name {
+        font-weight: 700;
+        color: #111827;
+    }
+    .cfg-trough-file {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12px;
+        color: #4b5563;
+    }
+    .cfg-trough-audio {
+        max-width: 220px;
+        height: 32px;
+    }
+    .cfg-trough-upload {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    .cfg-trough-upload input[type="file"] {
+        max-width: 180px;
+        font-size: 12px;
+    }
+    .cfg-trough-status {
+        font-size: 12px;
+        color: #6b7280;
+        min-height: 16px;
+    }
+    .cfg-trough-status.is-ok { color: #3b8a2f; }
+    .cfg-trough-status.is-err { color: #b42318; }
+    @@media (max-width: 640px) {
+        .cfg-actions { margin-left: 0; width: 100%; }
+        .cfg-label { min-width: 0; width: 100%; }
+        .cfg-radio { min-width: calc(50% - 5px); }
+        .cfg-trough-audio { max-width: 100%; width: 100%; }
+    }
+</style>
+
+<main class="main-section cfg-page">
+    <div class="table-head">
+        <a href="/" class="btn-back" title="Quay lại">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <path d="M19 12H5M5 12L12 19M5 12L12 5" stroke="#344054" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+        </a>
+        <h2 class="table-title">Cấu hình hệ thống</h2>
+    </div>
+
+    <!-- 1. Cut-off time -->
+    <section class="cfg-section" id="cfg_cutoff">
+        <div class="cfg-section__head">
+            <div>
+                <h3 class="cfg-section__title">Cut-off time</h3>
+                <p class="cfg-section__desc">Mốc giờ chốt ngày nghiệp vụ cho đăng tải / xử lý xe.</p>
+            </div>
+        </div>
+        <div class="cfg-section__body">
+            <input type="hidden" id="Id" value="@cutOffId" />
+            <div class="cfg-row cfg-view" id="cutoff_view">
+                <span class="cfg-label">@cutOffLabel</span>
+                <span class="cfg-value" id="cutoff_text">@cutOffTimeFull</span>
+                <div class="cfg-actions">
+                    <button type="button" class="cfg-btn cfg-btn--ghost edit-time">Chỉnh sửa</button>
+                </div>
+            </div>
+            <div class="cfg-edit" id="cutoff_edit">
+                <span class="cfg-label">Giờ cut-off</span>
+                <input class="cfg-input form-control" id="ExpireDate" value="@cutOffTime" placeholder="HH:mm" />
+                <div class="cfg-actions">
+                    <button type="button" class="cfg-btn cfg-cancel-time">Hủy</button>
+                    <button type="button" class="cfg-btn cfg-btn--primary check-time">Lưu</button>
+                </div>
+            </div>
+            <div class="cfg-note">
+                <strong>Lưu ý nghiệp vụ</strong>
+                <ul>
+                    <li>Yêu cầu phát sinh <strong>sau</strong> cut-off time được xử lý vào ngày làm việc tiếp theo.</li>
+                    <li>Dữ liệu <strong>trước</strong> cut-off time tính cho ngày hiện tại.</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. Hệ số trọng lượng -->
+    <section class="cfg-section" id="cfg_weight">
+        <div class="cfg-section__head">
+            <div>
+                <h3 class="cfg-section__title">Hệ số trọng lượng tối đa</h3>
+                <p class="cfg-section__desc">Công thức: <strong>K = J × hệ số</strong> (đăng kiểm).</p>
+            </div>
+        </div>
+        <div class="cfg-section__body">
+            <input type="hidden" id="WeightRatioId" value="@(WEIGHT_RATIO != null ? WEIGHT_RATIO.Id : 0)" />
+            <div class="cfg-row cfg-view" id="ratio_view">
+                <span class="cfg-label">Hệ số hiện tại</span>
+                <span class="cfg-value" id="weight_ratio_text">@weightRatioValue.ToString(System.Globalization.CultureInfo.InvariantCulture)</span>
+                <div class="cfg-actions">
+                    <button type="button" class="cfg-btn cfg-btn--ghost edit-ratio">Chỉnh sửa</button>
+                </div>
+            </div>
+            <div class="cfg-edit" id="ratio_edit">
+                <span class="cfg-label">Nhập hệ số</span>
+                <input class="cfg-input" id="WeightRatioValue" value="@weightRatioValue.ToString(System.Globalization.CultureInfo.InvariantCulture)" inputmode="decimal" />
+                <div class="cfg-actions">
+                    <button type="button" class="cfg-btn cfg-cancel-ratio">Hủy</button>
+                    <button type="button" class="cfg-btn cfg-btn--primary check-ratio">Lưu</button>
+                </div>
+            </div>
+            <div class="cfg-note">
+                Hệ số trọng lượng tối đa chỉ áp dụng khi <strong>thêm mới</strong>, <strong>cập nhật</strong> hoặc <strong>import đăng kiểm</strong>.
+                Không tính lại dữ liệu cũ.
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. Format ngày -->
+    <section class="cfg-section" id="cfg_date">
+        <div class="cfg-section__head">
+            <div>
+                <h3 class="cfg-section__title">Format hiển thị ngày</h3>
+                <p class="cfg-section__desc">Áp dụng toàn hệ thống (danh sách xe, đăng kiểm, báo cáo…).</p>
+            </div>
+        </div>
+        <div class="cfg-section__body">
+            <input type="hidden" id="DateFormatId" value="@(DATE_FORMAT_ROW != null ? DATE_FORMAT_ROW.Id : 0)" />
+            <div class="cfg-row cfg-view" id="date_view">
+                <span class="cfg-label">Định dạng</span>
+                <span class="cfg-value" id="date_format_text">@(isShortYear ? "15/11/26" : "15/11/2026")</span>
+                <div class="cfg-actions">
+                    <button type="button" class="cfg-btn cfg-btn--ghost edit-date-format">Chỉnh sửa</button>
+                </div>
+            </div>
+            <div class="cfg-edit" id="date_edit">
+                <span class="cfg-label">Chọn format</span>
+                <div class="cfg-radio-group">
+                    <label class="cfg-radio">
+                        <input type="radio" name="DateFormatOption" value="dd/MM/yyyy" @(isShortYear ? "" : "checked=\"checked\"") />
+                        <span>15/11/2026</span>
+                    </label>
+                    <label class="cfg-radio">
+                        <input type="radio" name="DateFormatOption" value="dd/MM/yy" @(isShortYear ? "checked=\"checked\"" : "") />
+                        <span>15/11/26</span>
+                    </label>
+                </div>
+                <div class="cfg-actions">
+                    <button type="button" class="cfg-btn cfg-cancel-date-format">Hủy</button>
+                    <button type="button" class="cfg-btn cfg-btn--primary check-date-format">Lưu</button>
+                </div>
+            </div>
+            <div class="cfg-note">
+                Sau khi lưu, tải lại trang để thấy thay đổi trên toàn hệ thống.
+                Giờ kèm ngày vẫn theo dạng <strong>HH:mm</strong> + format đã chọn (ví dụ: 14:30 15/11/26).
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. Audio gọi máng -->
+    <section class="cfg-section" id="cfg_trough_audio">
+        <div class="cfg-section__head">
+            <div>
+                <h3 class="cfg-section__title">Audio gọi máng</h3>
+                <p class="cfg-section__desc">Upload đè file theo tên cố định (không cần lên server). Máng 1–8 → so_N.mp3, Hàng xá → hang_xa.mp3.</p>
+            </div>
+        </div>
+        <div class="cfg-section__body">
+            @if (TROUGH_AUDIO.Count == 0)
+            {
+                <div class="cfg-note">Chưa có cấu hình AllCode <strong>TROUGH_AUDIO</strong>. Seed SQL trước rồi tải lại trang.</div>
+            }
+            else
+            {
+                <div style="overflow-x:auto;">
+                    <table class="cfg-trough-table">
+                        <thead>
+                            <tr>
+                                <th>Máng</th>
+                                <th>File cố định</th>
+                                <th>Nghe thử</th>
+                                <th>Upload đè</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var row in TROUGH_AUDIO)
+                        {
+                            var code = row.CodeValue;
+                            var label = TroughLabel(code);
+                            var fileName = TroughFileName(code);
+                            var url = (row.Description ?? "").Trim();
+                            <tr data-code="@code">
+                                <td>
+                                    <div class="cfg-trough-name">@label</div>
+                                    <div class="cfg-trough-file">Code @code</div>
+                                </td>
+                                <td><span class="cfg-trough-file">@fileName</span></td>
+                                <td>
+                                    @if (!string.IsNullOrWhiteSpace(url))
+                                    {
+                                        <audio class="cfg-trough-audio" controls preload="none" src="@url" data-audio-for="@code"></audio>
+                                    }
+                                    else
+                                    {
+                                        <span class="cfg-trough-status">Chưa có URL</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="cfg-trough-upload">
+                                        <input type="file" accept="audio/mpeg,audio/mp3,.mp3,audio/wav,.wav,audio/mp4,.m4a,audio/ogg,.ogg" data-trough-file="@code" />
+                                        <button type="button" class="cfg-btn cfg-btn--primary btn-upload-trough" data-code="@code">Upload</button>
+                                    </div>
+                                    <div class="cfg-trough-status" data-trough-status="@code"></div>
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="cfg-note" style="margin-top:14px;">
+                    File mới ghi đè đúng tên trên <strong>wwwroot/audio/trough/</strong>. Sau upload, Ctrl+F5 màn gọi máng (B5) để loa lấy bản mới.
+                </div>
+            }
+        </div>
+    </section>
+</main>
+
+<script src="~/js/jquery-2.1.4.min.js"></script>
+<script src="~/js/zebra_datepicker.min.js"></script>
+<script>
+    $("#ExpireDate").Zebra_DatePicker({
+        format: 'H:i',
+        view: 'time'
+    });
+</script>
+@section scripts {
+    <script src="~/modules/configuration.js?v=3" asp-append-version="true"></script>
+}

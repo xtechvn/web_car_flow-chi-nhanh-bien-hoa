@@ -1,0 +1,540 @@
+@using Entities.ViewModels.Car;
+@using Entities.Models;
+@using Utilities;
+@{
+    Layout = null;
+    var AllCode = (List<AllCode>)ViewBag.AllCode;
+    var AllCode2 = (List<AllCode>)ViewBag.AllCode2;
+}
+@model List<CartoFactoryModel>
+<style>
+    .data-table td {
+        white-space: unset !important;
+        vertical-align: top;
+    }
+
+    .icon-check {
+        cursor: pointer;
+        content: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="17" height="12" viewBox="0 0 17 12" fill="none"><path d="M15.9422 1.06754L5.94223 11.0675C5.88418 11.1256 5.81525 11.1717 5.73938 11.2032C5.66351 11.2347 5.58218 11.2508 5.50004 11.2508C5.41791 11.2508 5.33658 11.2347 5.2607 11.2032C5.18483 11.1717 5.1159 11.1256 5.05785 11.0675L0.682855 6.69254C0.565579 6.57526 0.499695 6.4162 0.499695 6.25035C0.499695 6.0845 0.565579 5.92544 0.682855 5.80816C0.80013 5.69088 0.95919 5.625 1.12504 5.625C1.29089 5.625 1.44995 5.69088 1.56723 5.80816L5.50004 9.74175L15.0579 0.18316C15.1751 0.0658843 15.3342 -1.2357e-09 15.5 0C15.6659 1.2357e-09 15.825 0.0658843 15.9422 0.18316C16.0595 0.300435 16.1254 0.459495 16.1254 0.625347C16.1254 0.7912 16.0595 0.95026 15.9422 1.06754Z" fill="%233A8245"/></svg>')
+    }
+
+    .icon-cancel {
+        cursor: pointer;
+        content: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M7.41421 6L11.7071 1.70711C12.0976 1.31658 12.0976 0.683417 11.7071 0.292893C11.3166 -0.0976311 10.6834 -0.0976311 10.2929 0.292893L6 4.58579L1.70711 0.292893C1.31658 -0.0976311 0.683417 -0.0976311 0.292893 0.292893C-0.0976311 0.683417 -0.0976311 1.31658 0.292893 1.70711L4.58579 6L0.292893 10.2929C-0.0976311 10.6834 -0.0976311 11.3166 0.292893 11.7071C0.683417 12.0976 1.31658 12.0976 1.70711 11.7071L6 7.41421L10.2929 11.7071C10.6834 12.0976 11.3166 12.0976 11.7071 11.7071C12.0976 11.3166 12.0976 10.6834 11.7071 10.2929L7.41421 6Z" fill="%23FF0000"/></svg>');
+    }
+
+    .td-inline {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px; /* khoảng cách giữa input và icon */
+    }
+
+        .td-inline .weight {
+            width: 80px;
+        }
+
+        .td-inline i {
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+    .data-table input {
+        width: 80% !important;
+    }
+    /* Ô chứa icon + text */
+.customer-rank {
+    vertical-align: middle;
+    text-align: left;
+}
+
+/* Icon chung */
+.rank-icon {
+    display: inline-block;
+    vertical-align: middle;
+    object-fit: contain;
+}
+
+/* Icon kim cương – cho TO ra */
+.rank-icon.diamond {
+    width: 34px;   /* 👈 tăng size */
+    height: 34px;
+    filter: drop-shadow(0 0 6px rgba(0, 170, 255, 0.7));
+}
+.rank-icon.gold {
+    width: 34px;   /* 👈 tăng size */
+    height: 34px;
+    filter: drop-shadow(0 0 6px rgba(0, 170, 255, 0.7));
+}
+.rank-icon.silver {
+    width: 34px;   /* 👈 tăng size */
+    height: 34px;
+    filter: drop-shadow(0 0 6px rgba(0, 170, 255, 0.7));
+}
+
+/* Text đi kèm */
+.rank-text {
+    font-weight: 600;
+    line-height: 1;  /* 👈 tránh lệch */
+    display: inline-block;
+    vertical-align: middle;
+    margin-left: 2px;
+}
+
+.car-call-obd {
+    text-align: left;
+    min-width: 180px;
+    max-width: 260px;
+    vertical-align: top !important;
+}
+.car-call-obd__list {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+}
+.car-call-obd__pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px 5px 8px;
+    border-radius: 999px;
+    background: #e8f1fb;
+    color: #1f2937;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    width: fit-content;
+    max-width: 100%;
+}
+.car-call-obd__icon {
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.car-call-obd__icon svg {
+    width: 14px;
+    height: 14px;
+    display: block;
+}
+.car-call-obd__dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #22c55e;
+    flex: 0 0 auto;
+}
+.car-call-obd__sum {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: #e8f8e8;
+    color: #166534;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    width: fit-content;
+}
+
+/* Máng xuất: luôn căn giữa — tên + số lần (nếu có) gom giữa cột */
+.td-mang {
+    text-align: center !important;
+    vertical-align: middle;
+}
+.mang-with-loa {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    max-width: 100%;
+}
+.td-mang .mang-with-loa:has(.mang-hist-row) {
+    display: inline-flex;
+    width: auto;
+    max-width: 100%;
+}
+.td-mang .mang-with-loa:has(.mang-hist-row) > .status-dropdown {
+    flex: 0 1 auto;
+    min-width: 0;
+    width: auto;
+    display: block;
+}
+.td-mang .status-dropdown,
+.td-mang .status-dropdown > p,
+.td-mang .dropdown-toggle {
+    text-align: center;
+    margin-left: auto;
+    margin-right: auto;
+}
+.mang-hist-row {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: auto;
+    max-width: 100%;
+    min-width: 0;
+    margin: 0 auto;
+    font-size: 13px !important;
+    line-height: 1.3;
+    cursor: default;
+}
+.mang-hist-row .mang-hist-name {
+    text-align: center;
+    flex: 0 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+/* Số lần di chuyển: badge nhẹ bo tròn — tách khỏi index máng (tránh đọc thành Máng 42) */
+.mang-hist-row .mang-hist-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: #eef2ff;
+    border: 1px solid #c7d2fe;
+    color: #4338ca;
+    font-size: 11px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+}
+.mang-loa-slot button {
+    width: 28px;
+    height: 28px;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    padding: 0;
+    line-height: 0;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+</style>
+@if (Model != null && Model.Count > 0)
+{
+    <table class="data-table" id="ListCarCall-@ViewBag.type">
+        <thead>
+            <tr>
+                <th class="th-stack">TT<br /><span class="th-sub">Đăng tài</span></th>
+                <th class="th-stack" style="width:120px!important">Name</th>
+                <th class="th-stack">Tên<br /><span class="th-sub">lái xe</span></th>
+                <th class="th-stack">Biển số<br /><span class="th-sub">xe</span></th>
+                <th class="th-stack">Nhóm<br /><span class="th-sub">tài</span></th>
+                <th class="th-stack">Phân loại<br /><span class="th-sub">(bao/xá)</span></th>
+                <th class="th-stack">OBD<br /><span class="th-sub">nhận hàng</span></th>
+                <th class="th-stack">Net<br /><span class="th-sub">weight</span></th>
+                <th class="th-stack">Máng<br /><span class="th-sub">xuất</span></th>
+                <th class="th-stack">Trạng<br /><span class="th-sub">thái</span></th>
+                <th>Kiểm đếm</th>
+                <th>Xe nâng</th>
+                <th>Ghi chú</th>
+            </tr>
+        </thead>
+        <tbody id="dataBody-@ViewBag.type">
+            @foreach (var item in Model)
+            {
+                var obdList = item.ObdList ?? new List<VehicleInspectionObdModel>();
+                var obdTotal = obdList.Sum(x => x.NetWeight);
+                var goodsTypeText = !string.IsNullOrWhiteSpace(item.GoodsTypeName)
+                    ? item.GoodsTypeName
+                    : (item.GoodsType == 1 ? "Hàng xá" : "Hàng bao");
+                var loadTypeText = !string.IsNullOrWhiteSpace(item.LoadTypeName)
+                    ? item.LoadTypeName
+                    : (item.LoadType == 0 ? "Xanh" : item.LoadType == 1 ? "Thường" : item.LoadType == 2 ? "Đỏ" : "");
+                var driverPhone = item.PhoneNumber;
+                var forkliftValue = item.ForkliftName ?? "";
+                var history = item.ListTroughWeight ?? new List<TroughWeight>();
+                // Lịch sử đã ngắt/hoàn thành (có cân) — 1 dòng / máng + đếm số lần đã dùng
+                var closedHistory = history
+                    .Where(t => t.TroughType != null && t.TroughType.Value >= 1 && t.TroughType.Value <= 9 && t.VehicleTroughWeight != null)
+                    .GroupBy(t => t.TroughType.Value)
+                    .Select(g => new {
+                        Latest = g.OrderByDescending(x => x.Id).First(),
+                        VisitCount = g.Count()
+                    })
+                    .OrderByDescending(x => x.Latest.Id)
+                    .ToList();
+                var isActiveBoard = ViewBag.type == 0;
+                // Bảng chờ: luôn 1 row current (TroughType hiện tại). Đã xử lý: chỉ lịch sử (tránh mất máng sau F5).
+                var showCurrent = isActiveBoard || closedHistory.Count == 0;
+                // Đã xử lý: droplist trạng thái chỉ Blank + Hoàn thành
+                var statusCodes = isActiveBoard
+                    ? AllCode
+                    : (AllCode ?? new List<AllCode>()).Where(x => x.CodeValue == 3 || x.CodeValue == 0)
+                        .OrderByDescending(x => x.CodeValue) // Blank(3) trước, Hoàn thành(0) sau
+                        .ToList();
+                var statusDropdownPlaced = false;
+
+                if (showCurrent)
+                {
+                    // Chỉ máng 1–9 hợp lệ; 0/null → chưa chọn (tránh hiện "Máng 0")
+                    var curTrough = (item.TroughType.HasValue && item.TroughType.Value >= 1 && item.TroughType.Value <= 9)
+                        ? item.TroughType
+                        : null;
+                    statusDropdownPlaced = true;
+                    <tr class="CartoFactory_@item.Id" data-queue="@item.DisplayStt" data-plate="@item.VehicleNumber" data-id="@item.Id" data-audio-mang="@(item.AudioPathMang ?? "")" data-trough-current="1" data-trough-no="@(curTrough?.ToString() ?? "")" style="@(item.VehicleTroughStatus == 4 ?"background:antiquewhite;": "" )">
+                        <td>@item.DisplayStt</td>
+                        <td class="ship-to-party">@item.FirstObdShipToName</td>
+                        <td>
+                            @item.DriverName
+                            @if (!string.IsNullOrWhiteSpace(driverPhone))
+                            {
+                                <br /><span class="driver-phone" style="font-size:12px;color:#4b5563">@driverPhone</span>
+                            }
+                        </td>
+                        <td class="em-plate">
+                            <a class="btn-detail" data-id="@item.Id" style="cursor:pointer">@item.VehicleNumber</a>
+                        </td>
+                        <td class="load-type-cell">@loadTypeText</td>
+                        <td class="goods-type-cell">@goodsTypeText</td>
+                        <td class="car-call-obd obd-col">
+                            <div class="obd-token obd-token--readonly" data-readonly="1" data-vehicle-id="@item.Id">
+                                <div class="obd-token__chips">
+                                    @foreach (var obd in obdList)
+                                    {
+                                        <span class="obd-token__chip" data-obd-id="@obd.ObdId" data-delivery="@obd.Delivery" data-net-weight="@obd.NetWeightText">
+                                            <span class="obd-token__chip-text">@obd.Delivery</span>
+                                        </span>
+                                    }
+                                </div>
+                            </div>
+                        </td>
+                        <td class="em-net">@(obdList.Count > 0 ? CmsNumberFormat.Kg(obdTotal) : "")</td>
+                        <td class="td-mang">
+                            <div class="mang-with-loa">
+                                <div class="status-dropdown">
+                                    @if (ViewBag.type == 0)
+                                    {
+                                        <button class="dropdown-toggle" data-type="1" data-options='[
+                                            {"text":"Chọn máng","value":"0"}@((AllCode2 != null && AllCode2.Count > 0) ? "," : "")
+                                            @if (AllCode2 != null)
+                                            {
+                                                foreach (var allcode in AllCode2)
+                                                {
+                                                    @:{"text":"@allcode.Description","value":"@allcode.CodeValue"}@(allcode != AllCode2.Last() ? "," : "")
+                                                }
+                                            }
+                                        ]'>@(curTrough == 9 ? "Hàng xá" : (curTrough != null ? ("Máng " + curTrough) : "Chọn máng"))</button>
+                                    }
+                                    else
+                                    {
+                                        <p style="font-size:13px!important">@(curTrough == 9 ? "Hàng xá" : (curTrough != null ? ("Máng " + curTrough) : "Chưa có"))</p>
+                                    }
+                                </div>
+                                <span class="mang-loa-slot">
+                                    @if (ViewBag.type == 0 && curTrough != null)
+                                    {
+                                        @if (!string.IsNullOrWhiteSpace(item.AudioPathMang))
+                                        {
+                                            <button type="button" class="open-audio-mang" title="Gọi loa máng @curTrough" data-trough="@curTrough" data-audio-mang="@item.AudioPathMang">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M11 5L6 9H2v6h4l5 4V5z" stroke="#3b8a2f" stroke-width="1.8" stroke-linejoin="round"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8 8 0 0 1 0 12" stroke="#3b8a2f" stroke-width="1.8" stroke-linecap="round"/></svg>
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <button type="button" class="regen-audio-mang" title="Chưa có audio — gen lại" data-id="@item.Id" data-trough="@curTrough">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M3.5 12a8.5 8.5 0 0 1 14.7-5.8M20.5 12a8.5 8.5 0 0 1-14.7 5.8" stroke="#B54708" stroke-width="1.8" stroke-linecap="round"/><path d="M18.2 3.5V6.8H14.9M5.8 20.5V17.2H9.1" stroke="#B54708" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                            </button>
+                                        }
+                                    }
+                                </span>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="status-dropdown">
+                                <button class="dropdown-toggle" data-options='[
+                            @foreach (var allcode in statusCodes)
+                            {
+                                @:{"text":"@allcode.Description","value":"@allcode.CodeValue"}@(allcode != statusCodes.Last() ? "," : "")
+                            }
+                                                        ]'>
+                                    @(string.IsNullOrWhiteSpace(item.VehicleTroughStatusName) ? (isActiveBoard ? "Blank" : "Hoàn thành") : item.VehicleTroughStatusName)
+                                </button>
+                            </div>
+                        </td>
+                        <td>
+                            @if (ViewBag.type == 0)
+                            {
+                                <input type="text" class="CheckerName" value="@item.CheckerName" placeholder="Kiểm đếm" />
+                            }
+                            else
+                            {
+                                @item.CheckerName
+                            }
+                        </td>
+                        <td>
+                            @if (ViewBag.type == 0)
+                            {
+                                <input type="text" class="ForkliftName" value="@forkliftValue" placeholder="Xe nâng" />
+                            }
+                            else
+                            {
+                                @item.ForkliftName
+                            }
+                        </td>
+                        <td>
+                            <textarea class="Note" name="Note">@item.Note</textarea>
+                        </td>
+                    </tr>
+                }
+
+                @foreach (var histEntry in closedHistory)
+                {
+                    var TroughWeight = histEntry.Latest;
+                    var histVisitCount = histEntry.VisitCount;
+                    // Giữ lịch sử kể cả khi chọn lại cùng máng ở S1 (xe quay lại lấy cám)
+                    var placeStatusHere = !statusDropdownPlaced;
+                    if (placeStatusHere) { statusDropdownPlaced = true; }
+                    // Có S1: 4 cột trống. Đã xử lý (không S1): dòng lịch sử đầu mang dữ liệu
+                    var histCarryInfo = !showCurrent && placeStatusHere;
+                    <tr class="CartoFactory_@item.Id" data-queue="@item.DisplayStt" data-plate="@item.VehicleNumber" data-id="@item.Id" data-audio-mang="@(item.AudioPathMang ?? "")" data-trough-closed="1" data-trough-no="@TroughWeight.TroughType" data-hist-id="@TroughWeight.Id" data-hist-visits="@histVisitCount" style="@(item.VehicleTroughStatus == 4 ?"background:antiquewhite;": "" )">
+                        <td>@item.DisplayStt</td>
+                        <td class="ship-to-party">@item.FirstObdShipToName</td>
+                        <td>
+                            @item.DriverName
+                            @if (!string.IsNullOrWhiteSpace(driverPhone))
+                            {
+                                <br /><span class="driver-phone" style="font-size:12px;color:#4b5563">@driverPhone</span>
+                            }
+                        </td>
+                        @if (histCarryInfo)
+                        {
+                            <td class="em-plate">
+                                <a class="btn-detail" data-id="@item.Id" style="cursor:pointer">@item.VehicleNumber</a>
+                            </td>
+                            <td class="load-type-cell">@loadTypeText</td>
+                            <td class="goods-type-cell">@goodsTypeText</td>
+                            <td class="car-call-obd obd-col">
+                                <div class="obd-token obd-token--readonly" data-readonly="1" data-vehicle-id="@item.Id">
+                                    <div class="obd-token__chips">
+                                        @foreach (var obd in obdList)
+                                        {
+                                            <span class="obd-token__chip" data-obd-id="@obd.ObdId" data-delivery="@obd.Delivery" data-net-weight="@obd.NetWeightText">
+                                                <span class="obd-token__chip-text">@obd.Delivery</span>
+                                            </span>
+                                        }
+                                    </div>
+                                </div>
+                            </td>
+                        }
+                        else
+                        {
+                            <td class="em-plate"></td>
+                            <td class="load-type-cell"></td>
+                            <td class="goods-type-cell"></td>
+                            <td class="car-call-obd obd-col"></td>
+                        }
+                        <td class="em-net">@(obdList.Count > 0 ? CmsNumberFormat.Kg(obdTotal) : "")</td>
+                        <td class="td-mang">
+                            @{
+                                var histTrough = TroughWeight.TroughType;
+                                var histLabel = histTrough == 9 ? "Hàng xá"
+                                    : (histTrough.HasValue && histTrough.Value >= 1 && histTrough.Value <= 8 ? ("Máng " + histTrough) : "—");
+                                var histVisitShow = histVisitCount < 1 ? 1 : histVisitCount;
+                                var histTip = "Xe " + (item.VehicleNumber ?? "") + " đã di chuyển vào " + histVisitShow + " lần";
+                            }
+                            <div class="mang-with-loa">
+                                <div class="status-dropdown">
+                                    <p class="mang-hist-label mang-hist-row" title="@histTip">
+                                        <span class="mang-hist-name">@histLabel</span>
+                                        <span class="mang-hist-count">@histVisitShow</span>
+                                    </p>
+                                </div>
+                                <span class="mang-loa-slot"></span>
+                            </div>
+                        </td>
+                        <td>
+                            @if (placeStatusHere)
+                            {
+                                <div class="status-dropdown">
+                                    <button class="dropdown-toggle" data-options='[
+                                @foreach (var allcode in statusCodes)
+                                {
+                                    @:{"text":"@allcode.Description","value":"@allcode.CodeValue"}@(allcode != statusCodes.Last() ? "," : "")
+                                }
+                                                            ]'>
+                                        @(string.IsNullOrWhiteSpace(item.VehicleTroughStatusName) ? (isActiveBoard ? "Blank" : "Hoàn thành") : item.VehicleTroughStatusName)
+                                    </button>
+                                </div>
+                            }
+                            else
+                            {
+                                <span class="text-muted" style="font-size:12px">Đã qua</span>
+                            }
+                        </td>
+                        <td>
+                            @if (ViewBag.type == 0)
+                            {
+                                <input type="text" class="CheckerName" value="@item.CheckerName" placeholder="Kiểm đếm" />
+                            }
+                            else
+                            {
+                                @item.CheckerName
+                            }
+                        </td>
+                        <td>
+                            @if (ViewBag.type == 0)
+                            {
+                                <input type="text" class="ForkliftName" value="@forkliftValue" placeholder="Xe nâng" />
+                            }
+                            else
+                            {
+                                @item.ForkliftName
+                            }
+                        </td>
+                        <td>
+                            <textarea class="Note" name="Note">@item.Note</textarea>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+}
+else
+{
+    <table class="data-table" id="ListCarCall-@ViewBag.type">
+        <thead>
+            <tr>
+                <th class="th-stack">TT<br /><span class="th-sub">Đăng tài</span></th>
+                <th class="th-stack">Name</th>
+                <th class="th-stack">Tên<br /><span class="th-sub">lái xe</span></th>
+                <th class="th-stack">Biển số<br /><span class="th-sub">xe</span></th>
+                <th class="th-stack">Nhóm<br /><span class="th-sub">tài</span></th>
+                <th class="th-stack">Phân loại<br /><span class="th-sub">(bao/xá)</span></th>
+                <th class="th-stack">OBD<br /><span class="th-sub">nhận hàng</span></th>
+                <th class="th-stack">Net<br /><span class="th-sub">weight</span></th>
+                <th class="th-stack">Máng<br /><span class="th-sub">xuất</span></th>
+                <th class="th-stack">Trạng<br /><span class="th-sub">thái</span></th>
+                <th>Kiểm đếm</th>
+                <th>Xe nâng</th>
+                <th>Ghi chú</th>
+            </tr>
+        </thead>
+        <tbody id="dataBody-@ViewBag.type">
+        </tbody>
+    </table>
+}
+
+
+<script>
+    _cartcalllist.autoRowspanWithCondition("ListCarCall-" +@ViewBag.type, CAR_CALL_ROWSPAN_COLS, CAR_CALL_COMPARE_COLS);
+</script>
+
+
