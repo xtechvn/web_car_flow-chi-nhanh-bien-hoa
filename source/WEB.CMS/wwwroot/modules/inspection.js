@@ -76,7 +76,7 @@ var _inspection = {
         let title = `${inspId > 0 ? "Cập nhật" : "Thêm mới"} đăng kiểm`;
         let url = '/Inspection/AddOrUpdate';
         let param = { id: inspId };
-        // Từ B2: bind sẵn biển số xe + khóa không cho sửa
+        // Từ B2: bind sẵn biển số xe + khóa không cho sửa. Trang Inspection/Index không truyền vehicleNumber nên sửa được biển.
         if (vehicleNumber) param.vehicleNumber = vehicleNumber;
         // Ưu tiên popup trên trang B2 (có thể trùng id với _Layout)
         var $popup = $('#Processing_Is_Loading_Chua_SL').closest('.cms-page').find('#magnific-popup-small');

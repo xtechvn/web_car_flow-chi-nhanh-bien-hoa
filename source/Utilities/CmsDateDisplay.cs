@@ -15,6 +15,7 @@ namespace Utilities
 
         public static string DateFormat => _dateFormat;
         public static string DateTimeFormat => "HH:mm " + _dateFormat;
+        public static string DateTimeWithSecondsFormat => "HH:mm:ss " + _dateFormat;
 
         public static void Set(string format)
         {

@@ -262,6 +262,57 @@ namespace DAL
         /// <summary>
         /// Lấy link TTS đã gen theo biển (bản ghi mới nhất có link) — AudioPath + AudioPathMang tách riêng.
         /// </summary>
+        /// <summary>
+        /// Xe chưa cân ra, chưa đánh rác, biển khớp sau khi bỏ ký tự phân cách.
+        /// </summary>
+        public async Task<List<OpenVehiclePlateModel>> GetOpenVehiclesByPlateAsync(string vehicleNumber)
+        {
+            var result = new List<OpenVehiclePlateModel>();
+            try
+            {
+                var plate = NormalizeVehiclePlate(vehicleNumber);
+                if (string.IsNullOrEmpty(plate)) return result;
+
+                await using var conn = new SqlConnection(_connection);
+                await conn.OpenAsync();
+                await using var cmd = new SqlCommand(@"
+SELECT Id, VehicleNumber, AudioPath, AudioPathMang
+FROM dbo.VehicleInspection
+WHERE ISNULL(VehicleStatus, 1) <> @Rac
+  AND ISNULL(VehicleWeighingStatus, 2) <> @WeighedOut;", conn);
+                cmd.Parameters.AddWithValue("@Rac", (int)VehicleStatus.Rac);
+                cmd.Parameters.AddWithValue("@WeighedOut", (int)VehicleWeighingStatus.DA_Can_Ra);
+
+                await using var reader = await cmd.ExecuteReaderAsync();
+                while (await reader.ReadAsync())
+                {
+                    var current = reader["VehicleNumber"] == DBNull.Value ? "" : Convert.ToString(reader["VehicleNumber"]);
+                    if (!string.Equals(NormalizeVehiclePlate(current), plate, StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    result.Add(new OpenVehiclePlateModel
+                    {
+                        Id = Convert.ToInt32(reader["Id"]),
+                        VehicleNumber = current,
+                        AudioPath = reader["AudioPath"] == DBNull.Value ? null : Convert.ToString(reader["AudioPath"]),
+                        AudioPathMang = reader["AudioPathMang"] == DBNull.Value ? null : Convert.ToString(reader["AudioPathMang"])
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                LogHelper.InsertLogTelegram("GetOpenVehiclesByPlateAsync - VehicleInspectionDAL: " + ex);
+                throw;
+            }
+            return result;
+        }
+
+        private static string NormalizeVehiclePlate(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return "";
+            var chars = value.ToUpperInvariant().Where(ch => char.IsLetterOrDigit(ch) || ch == '/').ToArray();
+            return new string(chars);
+        }
+
         public async Task<(string AudioPath, string AudioPathMang)> GetReuseAudioByVehicleNumber(string VehicleNumber)
         {
             string audioPath = null;
@@ -991,6 +1042,304 @@ ORDER BY RegisterDateOnline DESC, Id DESC;", conn))
                 LogHelper.InsertLogTelegram("DeleteMultiWeight - VehicleInspectionDAL: " + ex);
             }
             return (-1, 0, 0, 0m);
+        }
+
+        /// <summary>
+        /// Xe đăng ký online trong cửa sổ [start, end) — dùng cho báo cáo cân xuất hàng theo ngày.
+        /// </summary>
+        public async Task<List<CartoFactoryModel>> GetVehiclesForWeighOutDailyReport(
+            DateTime startInclusive, DateTime endExclusive, string vehicleNumber)
+        {
+            var list = new List<CartoFactoryModel>();
+            try
+            {
+                using (var conn = new SqlConnection(_connection))
+                {
+                    await conn.OpenAsync();
+                    var sql = @"
+SELECT
+    V.Id, V.RecordNumber, V.LoadingOrder, V.CustomerName, V.VehicleNumber, V.RegisterDateOnline,
+    V.VehicleWeighingTimeComeIn, V.VehicleWeighingTimeComeOut, V.VehicleWeighingTimeComplete,
+    V.VehicleTroughTimeComeIn, V.VehicleTroughTimeComeOut,
+    V.VehicleWeightIn, V.VehicleWeightOut, V.NetWeightRepeat, V.NetWeightTruck,
+    V.GoodsType, V.VehicleWeighingStatus, V.VehicleWeighedstatus, V.VehicleTroughStatus
+FROM dbo.VehicleInspection V
+WHERE V.RegisterDateOnline IS NOT NULL
+  AND V.RegisterDateOnline >= @Start
+  AND V.RegisterDateOnline < @End
+ORDER BY V.RegisterDateOnline ASC, V.Id ASC;";
+                    using (var cmd = new SqlCommand(sql, conn))
+                    {
+                        cmd.Parameters.AddWithValue("@Start", startInclusive);
+                        cmd.Parameters.AddWithValue("@End", endExclusive);
+                        using (var reader = await cmd.ExecuteReaderAsync())
+                        {
+                            while (await reader.ReadAsync())
+                            {
+                                list.Add(new CartoFactoryModel
+                                {
+                                    Id = reader.GetInt32(reader.GetOrdinal("Id")),
+                                    RecordNumber = reader["RecordNumber"] == DBNull.Value ? (int?)null : Convert.ToInt32(reader["RecordNumber"]),
+                                    LoadingOrder = reader["LoadingOrder"] == DBNull.Value ? (int?)null : Convert.ToInt32(reader["LoadingOrder"]),
+                                    CustomerName = reader["CustomerName"] == DBNull.Value ? null : Convert.ToString(reader["CustomerName"]),
+                                    VehicleNumber = reader["VehicleNumber"] == DBNull.Value ? null : Convert.ToString(reader["VehicleNumber"]),
+                                    RegisterDateOnline = reader["RegisterDateOnline"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(reader["RegisterDateOnline"]),
+                                    VehicleWeighingTimeComeIn = reader["VehicleWeighingTimeComeIn"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(reader["VehicleWeighingTimeComeIn"]),
+                                    VehicleWeighingTimeComeOut = reader["VehicleWeighingTimeComeOut"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(reader["VehicleWeighingTimeComeOut"]),
+                                    VehicleWeighingTimeComplete = reader["VehicleWeighingTimeComplete"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(reader["VehicleWeighingTimeComplete"]),
+                                    VehicleTroughTimeComeIn = reader["VehicleTroughTimeComeIn"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(reader["VehicleTroughTimeComeIn"]),
+                                    VehicleTroughTimeComeOut = reader["VehicleTroughTimeComeOut"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(reader["VehicleTroughTimeComeOut"]),
+                                    VehicleWeightIn = reader["VehicleWeightIn"] == DBNull.Value ? (decimal?)null : Convert.ToDecimal(reader["VehicleWeightIn"]),
+                                    VehicleWeightOut = reader["VehicleWeightOut"] == DBNull.Value ? (decimal?)null : Convert.ToDecimal(reader["VehicleWeightOut"]),
+                                    NetWeightRepeat = reader["NetWeightRepeat"] == DBNull.Value ? (decimal?)null : Convert.ToDecimal(reader["NetWeightRepeat"]),
+                                    NetWeightTruck = reader["NetWeightTruck"] == DBNull.Value ? (decimal?)null : Convert.ToDecimal(reader["NetWeightTruck"]),
+                                    GoodsType = reader["GoodsType"] == DBNull.Value ? (int?)null : Convert.ToInt32(reader["GoodsType"]),
+                                    VehicleWeighingStatus = reader["VehicleWeighingStatus"] == DBNull.Value ? (int?)null : Convert.ToInt32(reader["VehicleWeighingStatus"]),
+                                    VehicleWeighedstatus = reader["VehicleWeighedstatus"] == DBNull.Value ? (int?)null : Convert.ToInt32(reader["VehicleWeighedstatus"]),
+                                    VehicleTroughStatus = reader["VehicleTroughStatus"] == DBNull.Value ? (int?)null : Convert.ToInt32(reader["VehicleTroughStatus"])
+                                });
+                            }
+                        }
+                    }
+                }
+
+                if (!string.IsNullOrWhiteSpace(vehicleNumber))
+                {
+                    list = list.Where(x => WeighOutDailyReportRules.PlateMatches(x.VehicleNumber, vehicleNumber)).ToList();
+                }
+            }
+            catch (Exception ex)
+            {
+                LogHelper.InsertLogTelegram("GetVehiclesForWeighOutDailyReport - VehicleInspectionDAL: " + ex);
+            }
+            return list;
+        }
+
+        /// <summary>
+        /// OBD gắn xe cho WeighOutDailyReport.
+        /// Giữ mã Delivery đã gắn trên xe; Net/Total/Ship-to lấy theo Delivery:
+        /// ưu tiên ngày nghiệp vụ hiện tại + Version mới nhất (giống B6 — import/sửa OBD hiện lại trên báo cáo),
+        /// không có thì lấy LoadingDate/Version mới nhất của Delivery đó; SUM mọi dòng cùng Delivery+ngày+version.
+        /// </summary>
+        public async Task<List<VehicleInspectionObdModel>> GetObdByVehicleIdsHistorical(IEnumerable<int> vehicleIds)
+        {
+            var result = new List<VehicleInspectionObdModel>();
+            try
+            {
+                var ids = vehicleIds?.Where(x => x > 0).Distinct().ToList() ?? new List<int>();
+                if (ids.Count == 0) return result;
+
+                using (var conn = new SqlConnection(_connection))
+                {
+                    await conn.OpenAsync();
+                    var idList = string.Join(",", ids);
+                    var sql = @"
+DECLARE @LoadingDate DATE = dbo.fn_GetObdBusinessDate(GETDATE());
+DECLARE @Version INT = (SELECT MAX([Version]) FROM dbo.ObdConfig WHERE LoadingDate = @LoadingDate);
+
+;WITH Linked AS (
+    SELECT v.Id, v.VehicleInspectionId, v.ObdId, v.Delivery, v.UserCreateID, v.CreateDate
+    FROM dbo.VehicleInspectionObd v
+    WHERE v.VehicleInspectionId IN (" + idList + @")
+),
+BestVer AS (
+    SELECT Delivery, LoadingDate, [Version]
+    FROM (
+        SELECT d.Delivery, d.LoadingDate, d.[Version],
+            ROW_NUMBER() OVER (
+                PARTITION BY d.Delivery
+                ORDER BY
+                    CASE
+                        WHEN @Version IS NOT NULL
+                             AND d.LoadingDate = @LoadingDate
+                             AND d.[Version] = @Version
+                        THEN 0 ELSE 1
+                    END,
+                    d.LoadingDate DESC,
+                    d.[Version] DESC
+            ) AS rn
+        FROM (
+            SELECT DISTINCT o.Delivery, o.LoadingDate, o.[Version]
+            FROM dbo.ObdConfig o
+            WHERE o.Delivery IN (SELECT DISTINCT Delivery FROM Linked)
+        ) d
+    ) x
+    WHERE rn = 1
+),
+WeightByDelivery AS (
+    SELECT o.Delivery,
+           SUM(o.NetWeight) AS NetWeight,
+           SUM(o.TotalWeight) AS TotalWeight,
+           b.LoadingDate,
+           b.[Version]
+    FROM BestVer b
+    INNER JOIN dbo.ObdConfig o
+        ON o.Delivery = b.Delivery
+       AND o.LoadingDate = b.LoadingDate
+       AND o.[Version] = b.[Version]
+    GROUP BY o.Delivery, b.LoadingDate, b.[Version]
+),
+ShipToByDelivery AS (
+    SELECT Delivery, ShipToParty, ShipToPartyName
+    FROM (
+        SELECT o.Delivery,
+               LTRIM(RTRIM(o.ShipToParty)) AS ShipToParty,
+               LTRIM(RTRIM(o.ShipToPartyName)) AS ShipToPartyName,
+               ROW_NUMBER() OVER (
+                   PARTITION BY o.Delivery
+                   ORDER BY o.ObdId DESC
+               ) AS rn
+        FROM WeightByDelivery w
+        INNER JOIN dbo.ObdConfig o
+            ON o.Delivery = w.Delivery
+           AND o.LoadingDate = w.LoadingDate
+           AND o.[Version] = w.[Version]
+        WHERE (o.ShipToPartyName IS NOT NULL AND LTRIM(RTRIM(o.ShipToPartyName)) <> '')
+           OR (o.ShipToParty IS NOT NULL AND LTRIM(RTRIM(o.ShipToParty)) <> '')
+    ) s
+    WHERE rn = 1
+)
+SELECT
+    MIN(v.Id) AS Id,
+    v.VehicleInspectionId,
+    MAX(v.ObdId) AS ObdId,
+    v.Delivery,
+    MAX(v.UserCreateID) AS UserCreateID,
+    MIN(v.CreateDate) AS CreateDate,
+    w.LoadingDate,
+    w.[Version],
+    ISNULL(w.NetWeight, 0) AS NetWeight,
+    w.TotalWeight,
+    COALESCE(
+        NULLIF(LTRIM(RTRIM(st.ShipToParty)), ''),
+        MAX(NULLIF(LTRIM(RTRIM(oc.ShipToParty)), ''))
+    ) AS ShipToParty,
+    COALESCE(
+        NULLIF(LTRIM(RTRIM(st.ShipToPartyName)), ''),
+        MAX(NULLIF(LTRIM(RTRIM(oc.ShipToPartyName)), ''))
+    ) AS ShipToPartyName
+FROM Linked v
+LEFT JOIN WeightByDelivery w ON w.Delivery = v.Delivery
+LEFT JOIN ShipToByDelivery st ON st.Delivery = v.Delivery
+LEFT JOIN dbo.ObdConfig oc ON oc.ObdId = v.ObdId
+GROUP BY v.VehicleInspectionId, v.Delivery, w.LoadingDate, w.[Version], w.NetWeight, w.TotalWeight,
+         st.ShipToParty, st.ShipToPartyName
+ORDER BY v.VehicleInspectionId, MIN(v.CreateDate), v.Delivery;";
+                    using (var cmd = new SqlCommand(sql, conn))
+                    using (var reader = await cmd.ExecuteReaderAsync())
+                    {
+                        while (await reader.ReadAsync())
+                        {
+                            result.Add(new VehicleInspectionObdModel
+                            {
+                                Id = Convert.ToInt64(reader["Id"]),
+                                VehicleInspectionId = Convert.ToInt32(reader["VehicleInspectionId"]),
+                                ObdId = Convert.ToInt64(reader["ObdId"]),
+                                Delivery = Convert.ToInt64(reader["Delivery"]),
+                                UserCreateID = reader["UserCreateID"] == DBNull.Value ? (int?)null : Convert.ToInt32(reader["UserCreateID"]),
+                                CreateDate = reader["CreateDate"] == DBNull.Value ? DateTime.MinValue : Convert.ToDateTime(reader["CreateDate"]),
+                                NetWeight = reader["NetWeight"] == DBNull.Value ? 0m : Convert.ToDecimal(reader["NetWeight"]),
+                                TotalWeight = reader["TotalWeight"] == DBNull.Value ? (decimal?)null : Convert.ToDecimal(reader["TotalWeight"]),
+                                ShipToParty = reader["ShipToParty"] == DBNull.Value ? null : Convert.ToString(reader["ShipToParty"]),
+                                ShipToPartyName = reader["ShipToPartyName"] == DBNull.Value ? null : Convert.ToString(reader["ShipToPartyName"]),
+                                LoadingDate = reader["LoadingDate"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(reader["LoadingDate"]),
+                                Version = reader["Version"] == DBNull.Value ? (int?)null : Convert.ToInt32(reader["Version"])
+                            });
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                LogHelper.InsertLogTelegram("GetObdByVehicleIdsHistorical - VehicleInspectionDAL: " + ex);
+            }
+            return result;
+        }
+
+        /// <summary>
+        /// MIN(StartDate) / MAX(EndDate) từ lịch sử máng — bù giờ ra máng khi phiếu xe trống hoặc bị ghi đè.
+        /// </summary>
+        public async Task<Dictionary<int, (DateTime? MinStart, DateTime? MaxEnd)>> GetTroughTimeAggByVehicleIds(IEnumerable<int> vehicleIds)
+        {
+            var map = new Dictionary<int, (DateTime? MinStart, DateTime? MaxEnd)>();
+            try
+            {
+                var ids = vehicleIds?.Where(x => x > 0).Distinct().ToList() ?? new List<int>();
+                if (ids.Count == 0) return map;
+
+                using (var conn = new SqlConnection(_connection))
+                {
+                    await conn.OpenAsync();
+                    var sql = @"
+SELECT VehicleInspectionId, MIN(StartDate) AS MinStart, MAX(EndDate) AS MaxEnd
+FROM dbo.TroughWeight
+WHERE VehicleInspectionId IN (" + string.Join(",", ids) + @")
+GROUP BY VehicleInspectionId;";
+                    using (var cmd = new SqlCommand(sql, conn))
+                    using (var reader = await cmd.ExecuteReaderAsync())
+                    {
+                        while (await reader.ReadAsync())
+                        {
+                            var id = Convert.ToInt32(reader["VehicleInspectionId"]);
+                            var minStart = reader["MinStart"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(reader["MinStart"]);
+                            var maxEnd = reader["MaxEnd"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(reader["MaxEnd"]);
+                            map[id] = (minStart, maxEnd);
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                LogHelper.InsertLogTelegram("GetTroughTimeAggByVehicleIds - VehicleInspectionDAL: " + ex);
+            }
+            return map;
+        }
+
+        public async Task<Dictionary<string, decimal>> GetLatestWeightMaxByPlates(IEnumerable<string> plates)
+        {
+            var map = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                var wanted = plates?
+                    .Select(WeighOutDailyReportRules.NormalizePlate)
+                    .Where(p => !string.IsNullOrEmpty(p))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToList() ?? new List<string>();
+                if (wanted.Count == 0) return map;
+
+                using (var conn = new SqlConnection(_connection))
+                {
+                    await conn.OpenAsync();
+                    using (var cmd = new SqlCommand(
+                        "SELECT VehicleNumber, VehicleWeightMax, ExpirationDate, Id FROM dbo.Inspection", conn))
+                    using (var reader = await cmd.ExecuteReaderAsync())
+                    {
+                        var best = new Dictionary<string, (DateTime? Exp, int Id, decimal Max)>(StringComparer.OrdinalIgnoreCase);
+                        while (await reader.ReadAsync())
+                        {
+                            var plate = WeighOutDailyReportRules.NormalizePlate(
+                                reader["VehicleNumber"] == DBNull.Value ? "" : Convert.ToString(reader["VehicleNumber"]));
+                            if (string.IsNullOrEmpty(plate) || !wanted.Contains(plate)) continue;
+                            var exp = reader["ExpirationDate"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(reader["ExpirationDate"]);
+                            var id = Convert.ToInt32(reader["Id"]);
+                            var max = reader["VehicleWeightMax"] == DBNull.Value ? 0m : Convert.ToDecimal(reader["VehicleWeightMax"]);
+                            if (!best.TryGetValue(plate, out var cur)
+                                || (exp ?? DateTime.MinValue) > (cur.Exp ?? DateTime.MinValue)
+                                || ((exp ?? DateTime.MinValue) == (cur.Exp ?? DateTime.MinValue) && id > cur.Id))
+                            {
+                                best[plate] = (exp, id, max);
+                            }
+                        }
+                        foreach (var kv in best)
+                            map[kv.Key] = kv.Value.Max;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                LogHelper.InsertLogTelegram("GetLatestWeightMaxByPlates - VehicleInspectionDAL: " + ex);
+            }
+            return map;
         }
     }
 }

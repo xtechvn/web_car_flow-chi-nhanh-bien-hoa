@@ -340,6 +340,18 @@ $(document).ready(function () {
         _Weighed_Input.ListWeighedInput();
         _Weighed_Input.ListWeighedInput_Da_SL();
     });
+    // B2 hoặc màn khác sửa CS nội bộ: cập nhật ô tại chỗ, không reload bảng
+    connection.off("CSInternalNoteUpdated");
+    connection.on("CSInternalNoteUpdated", function (payload) {
+        var id = payload && (payload.id != null ? payload.id : payload.Id);
+        if (!id) return;
+        var note = payload.csInternalNotes != null ? payload.csInternalNotes
+            : (payload.CSInternalNotes != null ? payload.CSInternalNotes : "");
+        $('.CartoFactory_' + id).find('textarea.CS_Internal_Note').each(function () {
+            if (document.activeElement === this) return;
+            $(this).val(note).attr('data-original', note);
+        });
+    });
     // B3 Đã vào cân → B4 Chưa xử lý: reload partial realtime (không F5)
     connection.off("ListCallTheScale_Da_SL");
     connection.on("ListCallTheScale_Da_SL", function () {
@@ -419,6 +431,40 @@ $(document).ready(function () {
             success: function (result) {
                 if (result.status == 0) _msgalert.success(result.msg);
                 else _msgalert.error(result.msg);
+            }
+        });
+    });
+
+    $(document).on('focus', 'textarea.CS_Internal_Note', function () {
+        $(this).attr('data-original', $(this).val());
+    });
+
+    // CS nội bộ: lưu khi rời ô, cùng API type 15 với B2. Ô trống cũng lưu thành trống.
+    $(document).on('blur', 'textarea.CS_Internal_Note', function () {
+        var $ta = $(this);
+        var id = parseInt($ta.attr('data-id'), 10);
+        if (!id) return;
+        var note = $ta.val() == null ? '' : String($ta.val());
+        var original = $ta.attr('data-original');
+        if (original == null) original = '';
+        if (note === original) return;
+        $.ajax({
+            url: '/Car/UpdateStatus',
+            type: 'post',
+            data: { id: id, status: 0, type: 15, Note: note },
+            success: function (result) {
+                if (result.status == 0) {
+                    _msgalert.success(result.msg);
+                    $ta.attr('data-original', note);
+                    $('.CartoFactory_' + id).find('textarea.CS_Internal_Note').not($ta).val(note).attr('data-original', note);
+                } else {
+                    _msgalert.error(result.msg);
+                    $ta.val(original);
+                }
+            },
+            error: function () {
+                _msgalert.error('Lỗi kết nối');
+                $ta.val(original);
             }
         });
     });

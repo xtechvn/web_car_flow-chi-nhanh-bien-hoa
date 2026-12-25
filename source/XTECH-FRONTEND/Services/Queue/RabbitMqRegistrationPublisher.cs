@@ -26,7 +26,8 @@ namespace XTECH_FRONTEND.Services.Queue
         public RabbitMqRegistrationPublisher(IConfiguration configuration, ILogger<RabbitMqRegistrationPublisher> logger)
         {
             _logger = logger;
-            _queueName = configuration["Queue:QueueRegistration"] ?? "QUEUE_CAR_REGISTRATION_BINH_DUONG";
+            _queueName = configuration["Queue:QueueRegistration"]
+                ?? throw new InvalidOperationException("Thiếu Queue:QueueRegistration trong appsettings (vd. QUEUE_CAR_REGISTRATION_BIEN_HOA).");
 
             // "Queue:Port" (15672) là cổng web quản trị, AMQP dùng "Queue:AmqpPort" (mặc định 5672)
             var amqpPort = int.TryParse(configuration["Queue:AmqpPort"], out var port) ? port : AmqpTcpEndpoint.UseDefaultPort;

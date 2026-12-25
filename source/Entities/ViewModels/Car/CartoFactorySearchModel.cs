@@ -49,7 +49,7 @@ namespace Entities.ViewModels.Car
         /// </summary>
         public string link_receiver_audio { get; set; }
         /// <summary>
-        /// Chi nhánh SQL cho n8n upload-audio: 1 Hà Nam, 2 Long An, 3 Bình Định, 4 Bình Dương.
+        /// Chi nhánh SQL cho n8n upload-audio: 1 Hà Nam, 2 Long An, 3 Bình Định, 4 Bình Dương, 5 Biên Hòa.
         /// </summary>
         public int location_type { get; set; }
         /// <summary>

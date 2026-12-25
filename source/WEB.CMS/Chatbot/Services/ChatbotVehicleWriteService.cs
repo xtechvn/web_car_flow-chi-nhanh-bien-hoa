@@ -1,6 +1,7 @@
 using Entities.ViewModels.Car;
 using Microsoft.AspNetCore.SignalR;
 using Repositories.IRepositories;
+using Utilities;
 using Utilities.Contants;
 using WEB.CMS.Chatbot.Models;
 using WEB.CMS.Services;
@@ -257,6 +258,7 @@ namespace WEB.CMS.Chatbot.Services
                 case 7: // B6 cân ra
                     {
                         model.VehicleWeighingStatus = status;
+                        model.VehicleWeightOut = WeighOutNetRules.WeightAfterStatusChange(detail.VehicleWeightOut, status);
                         if (status == (int)VehicleWeighingStatus.DA_Can_Ra
                             || status == (int)VehicleWeighingStatus.Quay_Lai_KT)
                         {
@@ -272,6 +274,10 @@ namespace WEB.CMS.Chatbot.Services
                                 detail.VehicleWeighingStatusName = n;
                             });
                             detail.ListTroughWeight = await _vehicles.GetListTroughWeightByVehicleInspectionId(detail.Id);
+                            detail.MultiWeightList = await _vehicles.GetMultiWeightByVehicleIds(new[] { detail.Id })
+                                ?? new List<VehicleMultiWeightModel>();
+                            if (detail.WeighOutNetKg.HasValue)
+                                detail.VehicleWeightOut = detail.WeighOutNetKg;
                             if (status == (int)VehicleWeighingStatus.DA_Can_Ra)
                                 await _hub.Clients.All.SendAsync("ListVehicles_Da_SL", detail);
                             else

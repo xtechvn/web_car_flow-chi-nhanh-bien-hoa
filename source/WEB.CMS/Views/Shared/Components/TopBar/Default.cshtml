@@ -88,6 +88,10 @@
         keywords = string.Join(" ", new[] { m.Name, m.Title, m.Description, m.MenuCode }.Where(s => !string.IsNullOrWhiteSpace(s)))
     }).ToList();
     var searchJson = JsonSerializer.Serialize(searchItems);
+    var showChatbotBtn = string.Equals(
+        (ViewBag.UserName as string) ?? string.Empty,
+        "cuonglv",
+        StringComparison.OrdinalIgnoreCase);
 }
 <div class="header__logo">
     <a href="/" title="Trang chủ">
@@ -107,9 +111,12 @@
 
 <div class="header__right">
     <div class="header-actions">
+        @if (showChatbotBtn)
+        {
         <a href="/chatbot/sso" class="hdr-chatbot-btn" target="_blank" rel="noopener noreferrer" title="Trợ lý Chatbot">
             Trợ lý Chatbot
         </a>
+        }
         <a href="/" class="action-btn menu-btn">
             <img src="/images/icons/menu.svg" alt="Menu">
         </a>
@@ -158,11 +165,14 @@
                 <span>Chào: @ViewBag.UserName</span>
             </div>
             <ul class="settings-menu">
+                @if (showChatbotBtn)
+                {
                 <li>
                     <a class="menu-change-pass" href="/chatbot/sso" target="_blank" rel="noopener noreferrer">
                         Trợ lý Chatbot
                     </a>
                 </li>
+                }
                 <li><a class="menu-change-pass" onclick="_account.OnGetDatailUser()" style="cursor:pointer"><img src="/images/icons/user-outline.svg" alt=""> Thông tin tài khoản</a></li>
                 <li>
                     <a class="menu-change-pass" onclick="_account.OnGetChangePassUser()" style="cursor:pointer">

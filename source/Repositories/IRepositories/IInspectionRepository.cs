@@ -15,6 +15,7 @@ namespace Repositories.IRepositories
         Task<int> InsertInspection(Entities.Models.Inspection model);
         Task<int> UpdateInspection(Entities.Models.Inspection model);
         Task<Inspection> CheckVehicleNumber(string VehicleNumber);
+        Task<bool> ExistsOtherPlateAsync(string vehicleNumber, int excludeId);
         Task<string> ExportExcel(InspectionSearchModel searchModel, string filePath);
         byte[] BuildImportTemplate();
         Task<InspectionImportResult> ImportExcel(System.IO.Stream stream, decimal weightMaxRatio);

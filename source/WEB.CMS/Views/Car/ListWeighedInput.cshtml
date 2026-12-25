@@ -19,10 +19,12 @@
             <th class="col-auto-obd obd-col">OBD</th>
             <th class="col-user-input text-right">Net cân đầu vào (kg)</th>
             <th class="col-auto-obd">Name</th>
+            <th class="col-auto-obd th-stack text-right">Tải trọng xe<br /><span class="th-sub">(kg)</span></th>
             <th class="col-auto-obd text-right">Net Weight (Σ OBD)</th>
             <th class="col-auto-obd text-right">Check tải trọng</th>
             <th class="col-user-input">Tình trạng</th>
             <th class="col-user-input">Phân loại hàng bao / xá</th>
+            <th class="col-user-input">CS nội bộ</th>
             <th class="col-user-input">Ghi chú</th>
         </tr>
     </thead>
@@ -104,6 +106,7 @@
                                oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 8);" />
                     </td>
                     <td class="name-td text-left ship-to-party col-auto-obd">@item.FirstObdShipToName</td>
+                    <td class="col-auto-obd em-weight-max js-insp-weight-max text-right">@FmtKg(item.VehicleWeightMax)</td>
                     <td class="col-auto-obd obd-net-weight-stack em-net text-right">@FmtKg(obdTotal)</td>
                     <td class="@checkClass col-auto-obd em-check text-right" data-check>@FmtKg(check)</td>
                     <td class="col-user-input text-left">
@@ -124,6 +127,10 @@
                             <option value="@GOODS_BAG" @(isBag ? "selected=\"selected\"" : null)>Hàng bao</option>
                             <option value="@GOODS_BULK" @(isBulk ? "selected=\"selected\"" : null)>Hàng xá</option>
                         </select>
+                    </td>
+                    <td class="cs-internal-cell col-user-input text-left">
+                        @* Cùng cột CS nội bộ của B2. Sửa được cả Chưa xử lý và Đã xử lý. *@
+                        <textarea class="CS_Internal_Note" name="CS_Internal_Note" data-id="@item.Id" rows="2" maxlength="500" placeholder="CS nội bộ" data-original="@(item.CSInternalNotes ?? "")">@(item.CSInternalNotes ?? "")</textarea>
                     </td>
                     <td class="note-cell col-user-input text-left">
                         <textarea class="WI_Note" name="WI_Note" data-id="@item.Id" rows="2" placeholder="Ghi chú">@(item.Note ?? "")</textarea>

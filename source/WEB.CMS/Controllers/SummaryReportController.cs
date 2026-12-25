@@ -212,7 +212,10 @@ namespace WEB.CMS.Controllers
                 }
                 string FilePath = Path.Combine(_UploadDirectory, _FileName);
 
-                var rsPath = await _vehicleInspectionRepository.ExportSummaryReport(data, FilePath);
+                var logoPath = Path.Combine(_WebHostEnvironment.WebRootPath, "images", "graphics", "logo-excel.png");
+                if (!System.IO.File.Exists(logoPath))
+                    logoPath = Path.Combine(_WebHostEnvironment.WebRootPath, "images", "graphics", "logo.svg");
+                var rsPath = await _vehicleInspectionRepository.ExportSummaryReport(data, FilePath, logoPath, "Báo cáo thống kê ngày");
 
                 if (!string.IsNullOrEmpty(rsPath))
                 {
@@ -303,6 +306,70 @@ namespace WEB.CMS.Controllers
             }
         }
 
+        /// <summary>Báo cáo kết quả cân xe xuất hàng theo ngày — trang riêng.</summary>
+        public IActionResult WeighOutDailyReport()
+        {
+            ViewData["Title"] = "Báo cáo kết quả cân xe xuất hàng theo ngày";
+            return View();
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> GetWeighOutDailyReport(WeighOutDailyReportSearchModel search)
+        {
+            try
+            {
+                var data = await _vehicleInspectionRepository.GetWeighOutDailyReport(search ?? new WeighOutDailyReportSearchModel());
+                return Json(new { isSuccess = true, data });
+            }
+            catch (Exception ex)
+            {
+                LogHelper.InsertLogTelegram("GetWeighOutDailyReport - SummaryReportController: " + ex);
+                return Json(new { isSuccess = false, message = "Không tải được báo cáo." });
+            }
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> ExportWeighOutDailyReport(WeighOutDailyReportSearchModel search)
+        {
+            try
+            {
+                int userId = 0;
+                if (HttpContext.User.FindFirst(ClaimTypes.NameIdentifier) != null)
+                    userId = Convert.ToInt32(HttpContext.User.FindFirst(ClaimTypes.NameIdentifier).Value);
+
+                string fileName = StringHelpers.GenFileName("BaoCaoCanXeXuatHang", userId, "xlsx");
+                string uploadFolder = @"Template\Export";
+                string uploadDirectory = Path.Combine(_WebHostEnvironment.WebRootPath, uploadFolder);
+                if (!Directory.Exists(uploadDirectory))
+                    Directory.CreateDirectory(uploadDirectory);
+
+                string filePath = Path.Combine(uploadDirectory, fileName);
+                var logoPath = Path.Combine(_WebHostEnvironment.WebRootPath, "images", "graphics", "logo-excel.png");
+                if (!System.IO.File.Exists(logoPath))
+                    logoPath = Path.Combine(_WebHostEnvironment.WebRootPath, "images", "graphics", "logo.svg");
+                var rsPath = await _vehicleInspectionRepository.ExportWeighOutDailyReport(
+                    search ?? new WeighOutDailyReportSearchModel(),
+                    filePath,
+                    logoPath,
+                    "Báo cáo kết quả cân xe xuất hàng theo ngày");
+                if (!string.IsNullOrEmpty(rsPath))
+                {
+                    return Json(new
+                    {
+                        isSuccess = true,
+                        message = "Xuất dữ liệu thành công",
+                        path = "/" + uploadFolder.Replace("\\", "/") + "/" + fileName
+                    });
+                }
+                return Json(new { isSuccess = false, message = "Xuất dữ liệu thất bại" });
+            }
+            catch (Exception ex)
+            {
+                LogHelper.InsertLogTelegram("ExportWeighOutDailyReport - SummaryReportController: " + ex);
+                return Json(new { isSuccess = false, message = ex.Message });
+            }
+        }
+
         public async Task<IActionResult> TimeProductDelivery()
         {
             var LOAD_TYPE = await _allCodeRepository.GetListSortByName(AllCodeType.LOAD_TYPE);
@@ -363,7 +430,12 @@ namespace WEB.CMS.Controllers
                 }
                 string FilePath = Path.Combine(_UploadDirectory, _FileName);
 
-                var rsPath = await _vehicleInspectionRepository.ExportTimeProductDelivery(data, FilePath);
+                var logoPath = Path.Combine(_WebHostEnvironment.WebRootPath, "images", "graphics", "logo-excel.png");
+                var rsPath = await _vehicleInspectionRepository.ExportTimeProductDelivery(
+                    data,
+                    FilePath,
+                    logoPath,
+                    "Báo cáo đo lường thời gian sản xuất");
 
                 if (!string.IsNullOrEmpty(rsPath))
                 {

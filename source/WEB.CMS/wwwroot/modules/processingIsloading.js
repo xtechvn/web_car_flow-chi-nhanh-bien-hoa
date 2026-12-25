@@ -309,7 +309,7 @@ $(document).ready(function () {
         var edit = canEdit
             ? '<a class="cursor-pointer js-edit-customer" onclick="_processing_is_loading.AddOrUpdateNamePopup(' + id + ')" title="Chỉnh sửa khách hàng"><i class="icon-edit"></i></a>'
             : '';
-        return '<div class="customer-name-wrap"><div class="js-customer-text" title="' + escAttr(raw) + '">' + escAttr(raw) + '</div>' + edit + '</div>';
+        return '<div class="customer-name-wrap"><div class="js-customer-text js-click-copy" title="Click to copy">' + escAttr(raw) + '</div>' + edit + '</div>';
     }
     function goodsTypeLabel(item) {
         var g = item.goodsType != null ? item.goodsType : item.GoodsType;
@@ -361,10 +361,10 @@ $(document).ready(function () {
         + '<tr class="CartoFactory_' + item.id + '" data-queue="' + queueKey + '" data-plate="' + plateAttr + '" data-weight-max="' + (item.vehicleWeightMax != null ? item.vehicleWeightMax : '') + '">'
         + '<td class="pin pin-tt tt-dang-tai">' + ttDangTaiOf(item) + '</td>'
         + '<td class="pin pin-time">' + formatted + '</td>'
-        + '<td class="pin pin-plate td-plate"><span class="js-plate-text">' + (item.vehicleNumber || '') + '</span> ' + plateEdit + '</td>'
+        + '<td class="pin pin-plate td-plate js-click-copy-cell" title="Click to copy"><span class="js-plate-text js-click-copy" title="Click to copy">' + escAttr(item.vehicleNumber || '') + '</span> ' + plateEdit + '</td>'
         + '<td class="js-insp-status-cell"><span class="js-insp-status">' + html_tt + '</span>' + inspEdit + '</td>'
         + '<td class="js-insp-weight-max em-weight-max text-right">' + weightMax + '</td>'
-        + '<td class="col-customer">' + customerCodeHtml(item.customerName, item.id, true) + '</td>'
+        + '<td class="col-customer js-click-copy-cell" title="Click to copy">' + customerCodeHtml(item.customerName, item.id, true) + '</td>'
         + '<td class="obd-col">' + (typeof _obdToken !== 'undefined' ? _obdToken.render(item) : '') + '</td>'
         + '<td class="col-tl" style="display:none">' + html_input + '</td>'
         + '<td>' + (item.licenseNumber == null ? '' : item.licenseNumber) + '</td>'
@@ -392,10 +392,10 @@ $(document).ready(function () {
         + '<tr class="CartoFactory_' + item.id + '" data-queue="' + queueKey + '" data-plate="' + String(item.vehicleNumber || '').replace(/"/g, '&quot;') + '" data-weight-max="' + (item.vehicleWeightMax != null ? item.vehicleWeightMax : '') + '">'
         + '<td class="pin pin-tt tt-dang-tai">' + ttDangTaiOf(item) + '</td>'
         + '<td class="pin pin-time">' + formatted + '</td>'
-        + '<td class="pin pin-plate"><span class="js-plate-text">' + (item.vehicleNumber || '') + '</span></td>'
+        + '<td class="pin pin-plate js-click-copy-cell" title="Click to copy"><span class="js-plate-text js-click-copy" title="Click to copy">' + escAttr(item.vehicleNumber || '') + '</span></td>'
         + '<td class="js-insp-status-cell"><span class="js-insp-status">' + html_tt + '</span></td>'
         + '<td class="js-insp-weight-max em-weight-max text-right">' + weightMax + '</td>'
-        + '<td class="col-customer">' + customerCodeHtml(item.customerName, item.id, false) + '</td>'
+        + '<td class="col-customer js-click-copy-cell" title="Click to copy">' + customerCodeHtml(item.customerName, item.id, false) + '</td>'
         + '<td class="obd-col">' + (typeof _obdToken !== 'undefined' ? _obdToken.render(item) : '') + '</td>'
         + '<td class="col-tl" style="display:none">' + (item.vehicleLoadTaken == null ? 0 : Number(item.vehicleLoadTaken).toLocaleString('en-US')) + '</td>'
         + '<td>' + (item.licenseNumber == null ? '' : item.licenseNumber) + '</td>'
@@ -574,7 +574,7 @@ $(document).ready(function () {
         var startX = 0;
         var startScroll = 0;
         var moved = false;
-        var ignoreSel = 'input, textarea, button, a, select, option, .dropdown-toggle, .dropdown-menu, .obd-token, .status-dropdown, .icon-edit, .js-edit-plate, .js-edit-customer, .obd-token__chip-remove, .obd-token__add, .obd-token__input-clear';
+        var ignoreSel = 'input, textarea, button, a, select, option, .dropdown-toggle, .dropdown-menu, .obd-token, .status-dropdown, .icon-edit, .js-edit-plate, .js-edit-customer, .js-click-copy, .js-plate-text, .js-customer-text, .obd-token__chip-remove, .obd-token__add, .obd-token__input-clear';
 
         el.addEventListener('mousedown', function (e) {
             if (e.button !== 0) return;
@@ -612,6 +612,54 @@ $(document).ready(function () {
 
     bindTableDragScroll(document.getElementById('Processing_Is_Loading_Chua_SL'));
     bindTableDragScroll(document.getElementById('Processing_Is_Loading_Da_SL'));
+
+    function copyTextToClipboard(text) {
+        // execCommand chạy ngay trong click để giữ user gesture; clipboard API là dự phòng.
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '0';
+        ta.style.left = '0';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        var copied = false;
+        try {
+            copied = document.execCommand('copy');
+        } catch (err) {
+            copied = false;
+        }
+        document.body.removeChild(ta);
+        if (copied) return Promise.resolve();
+        if (navigator.clipboard && window.isSecureContext) {
+            return navigator.clipboard.writeText(text);
+        }
+        return Promise.reject(new Error('copy failed'));
+    }
+
+    $(document).on('click', '.processing-loading-table .js-click-copy-cell', function (e) {
+        if ($(e.target).closest('a, .icon-edit, .js-edit-plate, .js-edit-customer').length) return;
+        var selected = window.getSelection ? String(window.getSelection()) : '';
+        if ($.trim(selected)) return;
+        var $cell = $(this);
+        var $text = $cell.find('.js-plate-text, .js-customer-text').first();
+        var text = $.trim(($text.length ? $text : $cell).text());
+        if (!text) return;
+        copyTextToClipboard(text).then(function () {
+            $cell.attr('title', 'Copied');
+            $text.attr('title', 'Copied');
+            if (window._msgalert && _msgalert.success) _msgalert.success('Đã copy');
+            setTimeout(function () {
+                $cell.attr('title', 'Click to copy');
+                $text.attr('title', 'Click to copy');
+            }, 1200);
+        }).catch(function () {
+            if (window._msgalert && _msgalert.error) _msgalert.error('Không copy được');
+        });
+    });
 });
 var _processing_is_loading = {
     init: function () {
@@ -735,7 +783,7 @@ var _processing_is_loading = {
         var raw = value == null ? '' : String(value);
         var $el = $row.find('.js-customer-text');
         if (!$el.length) return;
-        $el.attr('title', raw).text(raw);
+        $el.attr('title', 'Click to copy').text(raw);
     },
     UpdateGoodsType: function (id, val, $sel) {
         $.ajax({

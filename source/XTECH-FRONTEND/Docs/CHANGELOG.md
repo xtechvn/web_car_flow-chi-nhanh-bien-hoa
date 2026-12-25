@@ -4,6 +4,83 @@ Mỗi lần thay đổi code phải thêm một mục mới ở đầu file: ng�
 
 ---
 
+## 2026-12-23 – Header Frontend dùng logo Cargill
+
+**Mục đích:** Thanh trên còn ô chữ C và chip “Dinh dưỡng vật nuôi”. Logo Cargill chữ trắng cần nền giống header CMS.
+
+**Sửa:** Tải `logo.svg` từ CMS vào `wwwroot/images/graphics`. Header dùng nền `bg-header.jpg`, bỏ chip. Nút Đăng nhập / Đăng xuất nền trắng.
+
+**File:** `Index.cshtml`, `driver-register.css`, `logo.svg`, `bg-header.jpg`.
+
+---
+
+## 2026-12-23 – Nút xóa mã khách hàng thẳng hàng với ô nhập
+
+**Mục đích:** Khi bấm **Thêm mã**, nút `×` cạnh ô **Nhập mã code** bị lệch và khó nhận ra là nút xóa.
+
+**Sửa:** Nút xóa cao bằng ô nhập, icon `close` căn giữa, nền đỏ nhạt. Áp dụng cho dòng đầu và các dòng thêm bằng JS.
+
+**File:** `Index.cshtml`, `driver-register.css`, `driver-register.js`.
+
+---
+
+## 2026-12-23 – F5 reset form, chỉ load lại khi nhập đúng biển còn khóa
+
+**Mục đích:** F5 hoặc đăng xuất vẫn giữ phiếu cũ. Nút **Thêm mã** sát ô nhập. Lúc chờ, nút **VUI LÒNG ĐỢI** và dòng countdown bị tách đôi.
+
+**Sửa:** F5 và đăng xuất xóa form lẫn kết quả, kể cả tài xế vãng lai. Chỉ khi nhập đúng biển còn trong 15 phút khóa thì mới hiện lại số và khóa các ô. Countdown thay chỗ nút gửi. Nút **Thêm mã** cách ô nhập 10px.
+
+**File:** `driver-register.js`, `driver-register.css`, `Index.cshtml`.
+
+**Vận hành:** Publish lại FE. Không đổi API.
+
+---
+
+## 2026-12-23 – F5 vẫn hiện số thứ tự trong 15 phút khóa
+
+**Mục đích:** Sau khi cấp số, F5 hoặc đăng nhập lại trong thời gian khóa vẫn hiện kết quả đăng ký và countdown còn lại.
+
+**Sửa:** `CarRegistrationController` thêm `GET /api/CarRegistration/active-registration`, allocator đọc khóa Redis/Mongo, `driver-register.js` load lại phiếu.
+
+---
+
+## 2026-12-23 – Chỉnh chữ form, bỏ QR Zalo, footer công ty
+
+**Mục đích:** Placeholder mã khách hàng/ghi chú, tiêu đề phụ, bỏ khối QR Zalo, footer thông tin công ty Biên Hòa.
+
+**Sửa:** `Views/Home/Index.cshtml`, `wwwroot/css/driver-register.css`, `wwwroot/js/driver-register.js`
+
+---
+
+## 2026-12-22 – Giao diện đăng ký mới và tài xế quen
+
+**Mục đích:** Đổi cổng đăng ký Biên Hòa theo layout 2 cột, giữ nguyên `registerV2`. Tài xế quen đăng nhập bằng biển số + số điện thoại, session 30 ngày tự điền form.
+
+**Thêm / sửa**
+
+| File | Thay đổi |
+|---|---|
+| `Views/Home/Index.cshtml` | Layout mới, nút Đăng nhập / Đăng xuất, giữ QR Zalo và các trường cũ |
+| `wwwroot/css/driver-register.css`, `wwwroot/js/driver-register.js` | CSS/JS tách khỏi view; countdown 15 phút và giờ chốt |
+| `Controllers/API/DriverProfile/DriverProfileController.cs` | Session, login, save, logout, exists |
+| `Services/DriverProfile/*`, `Model/DriverProfileModels.cs` | Hồ sơ tài xế, cookie HttpOnly, hash token |
+| `Program.cs` | Đăng ký MVC + service hồ sơ |
+| `Scripts/bien_hoa/09_fe_driver_profile.sql` | Bảng `FeDriverProfile` |
+
+**Vận hành:** Chạy script SQL trên `Cargill_Bien_Hoa` trước khi mở FE. `registerV2`, Redis, RabbitMQ không đổi. Tài xế vãng lai vẫn gửi form như cũ.
+
+---
+
+## 2026-12-16 – Queue đăng ký Biên Hòa bắt buộc trong appsettings
+
+**Mục đích:** Không fallback `QUEUE_CAR_REGISTRATION_BINH_DUONG` khi thiếu `Queue:QueueRegistration`.
+
+**Sửa:** `Services/Queue/RabbitMqRegistrationPublisher.cs`
+
+**Vận hành:** n8n phải listen `QUEUE_CAR_REGISTRATION_BIEN_HOA` → CMS `be.cargillbienhoa.vn` (xem `WEB.CMS/Docs/n8n-registration-consumer-bien-hoa.json`).
+
+---
+
 ## 2026-10-28 – LocationType 4 = Bình Dương (3 là Bình Định)
 
 **Mục đích:** n8n/API dùng `LocationType=3` cho `Cargill_BinhDinh`. FE Bình Dương đổi thành 4 để TTS không ghi nhầm DB Bình Định.

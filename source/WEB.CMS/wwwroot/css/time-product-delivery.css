@@ -1,0 +1,109 @@
+:root {
+    --tpd-green: #1b5e20;
+    --tpd-green-2: #2e7d32;
+    --tpd-line: #d7e3d4;
+    --tpd-text: #1f2933;
+}
+.tpd-page,
+.tpd-page * { box-sizing: border-box; }
+.tpd-page.main-section {
+    max-width: none;
+    width: 100%;
+    padding: 8px 12px 8px;
+    color: var(--tpd-text);
+}
+.tpd-titlebar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+}
+.tpd-titlebar .table-title { margin: 0; flex: 1; font-size: 20px; }
+.tpd-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    align-items: end;
+    background: #fff;
+    border: 1px solid var(--tpd-line);
+    border-radius: 12px;
+    padding: 10px 14px;
+}
+.tpd-filters label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #344054;
+}
+.tpd-filters input,
+.tpd-filters select {
+    height: 36px;
+    border: 1px solid #c5d1c2;
+    border-radius: 8px;
+    padding: 0 10px;
+    min-width: 140px;
+    background: #fff;
+}
+.tpd-excel {
+    margin-left: auto;
+    height: 36px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--tpd-green-2);
+    color: #fff;
+    font-weight: 700;
+    padding: 0 16px;
+    cursor: pointer;
+}
+.tpd-excel:disabled { opacity: .6; cursor: default; }
+.tpd-table-wrap {
+    margin-top: 8px;
+    background: #fff;
+    border: 1px solid var(--tpd-line);
+    border-radius: 12px;
+    overflow: auto;
+    height: auto;
+    max-height: calc(100vh - 168px);
+}
+.tpd-table {
+    border-collapse: separate;
+    border-spacing: 0;
+    width: max-content;
+    min-width: 100%;
+    font-size: 12px;
+}
+.tpd-table th,
+.tpd-table td {
+    border: 1px solid #e4ece2;
+    padding: 6px 7px;
+    text-align: center;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+.tpd-table thead th {
+    color: #16351a;
+    font-weight: 800;
+    position: sticky;
+    z-index: 3;
+}
+.tpd-table thead tr:first-child th { top: 0; }
+.tpd-table thead tr:nth-child(2) th { top: var(--tpd-head-row1, 30px); }
+.tpd-table .g-info { background: #d9e6f2; }
+.tpd-table .g-time { background: #bbdefb; }
+.tpd-table .g-trough { background: #c8e6c9; }
+.tpd-table .g-staff { background: #fff59d; }
+.tpd-table .g-weight { background: #f8bbd0; }
+.tpd-table .g-check { background: #ffe0b2; }
+.tpd-table td.left { text-align: left; }
+.tpd-table .plate { color: #1565c0; font-weight: 700; }
+.tpd-table .cust { min-width: 180px; max-width: 260px; white-space: pre-line; text-align: left; }
+.tpd-table tbody tr:nth-child(even) td { background: #f8fbf7; }
+.tpd-table tbody tr:hover td { background: #eef7ea; }
+.tpd-empty { padding: 28px !important; color: #667; }
+@media (max-width: 720px) {
+    .tpd-excel { margin-left: 0; }
+    .tpd-table-wrap { max-height: calc(100vh - 240px); }
+}

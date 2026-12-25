@@ -122,6 +122,28 @@ namespace DAL
             }
             return -1;
         }   
+        public async Task<bool> ExistsOtherPlateAsync(string vehicleNumber, int excludeId)
+        {
+            try
+            {
+                var plate = NormalizePlate(vehicleNumber);
+                if (string.IsNullOrEmpty(plate)) return false;
+                using (var db = new EntityDataContext(_connection))
+                {
+                    var rows = await db.Inspections.AsNoTracking()
+                        .Where(s => s.Id != excludeId)
+                        .Select(s => s.VehicleNumber)
+                        .ToListAsync();
+                    return rows.Any(v => string.Equals(NormalizePlate(v), plate, StringComparison.OrdinalIgnoreCase));
+                }
+            }
+            catch (Exception ex)
+            {
+                LogHelper.InsertLogTelegram("ExistsOtherPlateAsync - InspectionDAL: " + ex);
+                throw;
+            }
+        }
+
         public async Task<Inspection> CheckVehicleNumber(string VehicleNumber)
         {
             try

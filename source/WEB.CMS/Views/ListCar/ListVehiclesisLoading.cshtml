@@ -82,7 +82,6 @@
                 var obdList = item.ObdList ?? new List<VehicleInspectionObdModel>();
                 var obdTotal = obdList.Sum(x => x.NetWeight);
                 var weightIn = item.VehicleWeightIn ?? 0m;
-                var weightOut = item.VehicleWeightOut ?? 0m;
                 var theoreticalTare = item.TheoreticalTare;
                 var actualTare = item.ActualTare;
                 var tareDiff = item.TareDiffKg;
@@ -133,17 +132,13 @@
                     </td>
                     <td class="col-user-input em-net-out col-net-compact col-num text-right">
                         @{
-                            var outLines = item.WeighOutLines;
-                            if (outLines.Count == 0 && weightOut > 0)
-                            {
-                                outLines = new List<VehicleMultiWeightModel> {
-                                    new VehicleMultiWeightModel { Id = 0, VehicleInspectionId = item.Id, WeightKind = VehicleMultiWeightModel.KindOut, LineNo = 1, Weight = weightOut }
-                                };
-                            }
+                            var weighOutKg = item.WeighOutNetKg ?? 0m;
+                            var keeper = item.WeighOutKeeperLine;
+                            var outLineId = keeper?.Id ?? 0;
                         }
                         <div class="mw-panel mw-panel--compact @(isProcessed ? "is-processed" : "")" data-kind="@VehicleMultiWeightModel.KindOut" data-vehicle-id="@item.Id" data-label="SKU" data-allow-add="0">
                             <div class="mw-lines">
-                                @if (outLines.Count == 0)
+                                @if (weighOutKg <= 0)
                                 {
                                     if (!isProcessed)
                                     {
@@ -154,25 +149,21 @@
                                         </div>
                                     }
                                 }
+                                else if (isProcessed)
+                                {
+                                    <div class="sku-row mw-row is-ro">
+                                        <span class="sku-weight-ro">@FmtKg(weighOutKg)</span>
+                                    </div>
+                                }
                                 else
                                 {
-                                    var lineOut = outLines[0];
-                                    if (isProcessed)
-                                    {
-                                        <div class="sku-row mw-row is-ro">
-                                            <span class="sku-weight-ro">@FmtKg(lineOut.Weight)</span>
-                                        </div>
-                                    }
-                                    else
-                                    {
-                                        <div class="sku-row mw-row" data-line-id="@lineOut.Id">
-                                            <input type="text" class="input-form currency mw-weight sku-weight" maxlength="10" inputmode="numeric"
-                                                   oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0,10);"
-                                                   value="@(lineOut.Weight > 0 ? FmtKg(lineOut.Weight) : "")"
-                                                   data-original="@(lineOut.Weight > 0 ? FmtKg(lineOut.Weight) : "")"
-                                                   placeholder="kg" />
-                                        </div>
-                                    }
+                                    <div class="sku-row mw-row" data-line-id="@outLineId">
+                                        <input type="text" class="input-form currency mw-weight sku-weight" maxlength="10" inputmode="numeric"
+                                               oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0,10);"
+                                               value="@FmtKg(weighOutKg)"
+                                               data-original="@FmtKg(weighOutKg)"
+                                               placeholder="kg" />
+                                    </div>
                                 }
                             </div>
                         </div>

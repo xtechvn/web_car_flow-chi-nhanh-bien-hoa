@@ -19,7 +19,7 @@
     .badge-success { background-color: #4BAC4D; }
 </style>
 
-<table class="data-table">
+<table class="data-table registered-vehicle-table">
     <thead>
         <tr>
             <th class="pin pin-stt">STT</th>
@@ -41,7 +41,7 @@
             @foreach (var item in Model)
             {
                 var timeVal = item.RegisterDateOnline != null
-                    ? ((DateTime)item.RegisterDateOnline).ToString(CmsDateDisplay.DateTimeFormat)
+                    ? ((DateTime)item.RegisterDateOnline).ToString(CmsDateDisplay.DateTimeWithSecondsFormat)
                     : "";
                 <tr class="CartoFactory_@item.Id" data-queue="@timeVal">
                     <td class="pin pin-stt">@item.RecordNumber</td>

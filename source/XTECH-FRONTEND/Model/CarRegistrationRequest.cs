@@ -23,6 +23,7 @@ namespace XTECH_FRONTEND.Model
         public string? PlateNumber { get; set; }
         public string? PhoneNumber { get; set; }
         public int? RemainingTimeMinutes { get; set; }
+        public int? RemainingTimeSeconds { get; set; }
         public string? ZaloStatus { get; set; }
         public string? Camp { get; set; }
         public string GPLX { get; set; } 

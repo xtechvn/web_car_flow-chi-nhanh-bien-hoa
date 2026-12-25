@@ -297,7 +297,7 @@ namespace WEB.CMS.Controllers
                     Bookingid = id,
                     PlateNumber = plate,
                     text_voice = "Mời biển số xe " + plate + " vào cân",
-                    location_type = 4,
+                    location_type = _workQueueClient.ResolveLocationType(),
                     audio_more = new List<AudioMoreItem>
                     {
                         new AudioMoreItem
@@ -941,11 +941,18 @@ namespace WEB.CMS.Controllers
                                 detail.VehicleWeighingTimeComplete = DateTime.Now;
                             }
                             model.VehicleWeighingStatus = status;
+                            // Đổi Blank / Đã cân ra chỉ đổi status. Giữ nguyên Net cân đầu ra user đã nhập.
+                            model.VehicleWeightOut = WeighOutNetRules.WeightAfterStatusChange(detail.VehicleWeightOut, status);
                             UpdateCar = await _vehicleInspectionRepository.UpdateCar(model);
                             var allcode = await _allCodeRepository.GetListSortByName(AllCodeType.VEHICLEWEIGHINGSTATUS);
                             var allcode_detail = allcode.FirstOrDefault(s => s.CodeValue == model.VehicleWeighingStatus);
+                            detail.VehicleWeighingStatus = status;
                             detail.VehicleWeighingStatusName = allcode_detail.Description;
                             detail.ListTroughWeight = await _vehicleInspectionRepository.GetListTroughWeightByVehicleInspectionId(detail.Id);
+                            detail.MultiWeightList = await _vehicleInspectionRepository.GetMultiWeightByVehicleIds(new[] { detail.Id })
+                                ?? new List<VehicleMultiWeightModel>();
+                            if (detail.WeighOutNetKg.HasValue)
+                                detail.VehicleWeightOut = detail.WeighOutNetKg;
                             if (status == (int)VehicleWeighingStatus.DA_Can_Ra)
                             {
                                 await _hubContext.Clients.All.SendAsync("ListVehicles_Da_SL", detail);
@@ -1116,15 +1123,19 @@ namespace WEB.CMS.Controllers
                         break;
                     case 15:
                         {
-                            model.CSInternalNotes = Note;
+                            // Form rỗng bị bind thành null; SP ISNULL(@CSInternalNotes, CSInternalNotes) sẽ giữ ghi chú cũ nếu truyền null.
+                            var csInternalToSave = Request.HasFormContentType && Request.Form.ContainsKey("Note")
+                                ? Request.Form["Note"].ToString()
+                                : (Note ?? "");
+                            model.CSInternalNotes = csInternalToSave;
                             UpdateCar = await _vehicleInspectionRepository.UpdateCar(model);
                             if (UpdateCar > 0)
                             {
-                                detail.CSInternalNotes = Note;
+                                detail.CSInternalNotes = csInternalToSave;
                                 await _hubContext.Clients.All.SendAsync("CSInternalNoteUpdated", new
                                 {
                                     id = detail.Id,
-                                    csInternalNotes = Note ?? ""
+                                    csInternalNotes = csInternalToSave
                                 });
                             }
                         }
@@ -1132,10 +1143,14 @@ namespace WEB.CMS.Controllers
                     case 13:
                         {
                             // #10: chỉ lưu ghi chú — không broadcast ListCarCall (tránh nhảy từ Đã xử lý lên Chưa xử lý)
-                            model.Note = Note;
+                            // Form rỗng bị bind thành null; SP ISNULL(@Note, Note) sẽ giữ ghi chú cũ nếu truyền null.
+                            var noteToSave = Request.HasFormContentType && Request.Form.ContainsKey("Note")
+                                ? Request.Form["Note"].ToString()
+                                : (Note ?? "");
+                            model.Note = noteToSave;
                             UpdateCar = await _vehicleInspectionRepository.UpdateCar(model);
                             if (UpdateCar > 0)
-                                detail.Note = Note;
+                                detail.Note = noteToSave;
                         }
                         break;
                     // #20: tên kiểm đếm (truyền qua Note)

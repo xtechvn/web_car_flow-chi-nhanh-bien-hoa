@@ -1,4 +1,4 @@
-﻿using Aspose.Cells;
+using Aspose.Cells;
 using DAL;
 using Entities.ConfigModels;
 using Entities.Models;
@@ -181,6 +181,7 @@ namespace Repositories.Repositories
                 {
                     await AttachObdList(new List<CartoFactoryModel> { detail });
                     await AttachInspectionStatus(new List<CartoFactoryModel> { detail });
+                    await AttachMultiWeightList(new List<CartoFactoryModel> { detail });
                 }
                 return detail;
             }
@@ -226,6 +227,19 @@ namespace Repositories.Repositories
                 LogHelper.InsertLogTelegram("GetReuseAudioByVehicleNumber - VehicleInspectionRepository: " + ex);
             }
             return (null, null);
+        }
+
+        public async Task<List<OpenVehiclePlateModel>> GetOpenVehiclesByPlateAsync(string vehicleNumber)
+        {
+            try
+            {
+                return await _VehicleInspectionDAL.GetOpenVehiclesByPlateAsync(vehicleNumber) ?? new List<OpenVehiclePlateModel>();
+            }
+            catch (Exception ex)
+            {
+                LogHelper.InsertLogTelegram("GetOpenVehiclesByPlateAsync - VehicleInspectionRepository: " + ex);
+                throw;
+            }
         }
         public async Task<List<CartoFactoryModel>> GetListVehicleInspectionSynthetic(DateTime? FromDate, DateTime? ToDate, int LoadType, string vehicleNumber = null)
         {
@@ -311,7 +325,10 @@ namespace Repositories.Repositories
                               : 55;
                 var now = DateTime.Now;
                 var expireAt = new DateTime(now.Year, now.Month, now.Day, hours, minutes, 0);
-                RegistrationTime = expireAt;
+                if (RegistrationTime != null)
+                    RegistrationTime = ((DateTime)RegistrationTime).Date.AddHours(hours).AddMinutes(minutes);
+                else
+                    RegistrationTime = expireAt;
                 return await _VehicleInspectionDAL.GetTotalWeightByHour(RegistrationTime);
             }
             catch (Exception ex)
@@ -664,7 +681,7 @@ namespace Repositories.Repositories
             }
             return 0;
         }
-        public async Task<string> ExportSummaryReport(List<CartoFactoryModel> data, string FilePath)
+        public async Task<string> ExportSummaryReport(List<CartoFactoryModel> data, string FilePath, string logoPath = null, string reportTitle = null)
         {
             var pathResult = string.Empty;
             try
@@ -681,16 +698,26 @@ namespace Repositories.Repositories
                     st.All = true;
                     Style style = ws.Cells["A1"].GetStyle();
 
+                    int headerRow0 = CmsExcelReportBanner.Write(
+                        ws,
+                        logoPath,
+                        string.IsNullOrWhiteSpace(reportTitle) ? "Báo cáo thống kê ngày" : reportTitle,
+                        DateTime.Now,
+                        24);
+                    int headerRow = headerRow0 + 1;
+
                     #region Header
-                    range = cell.CreateRange(0, 0, 1, 19);
-                    style = ws.Cells["A1"].GetStyle();
+                    range = cell.CreateRange(headerRow0, 0, 1, 24);
+                    style = ws.Cells["A" + headerRow].GetStyle();
                     style.Font.IsBold = true;
                     style.IsTextWrapped = true;
-                    style.ForegroundColor = Color.FromArgb(33, 88, 103);
-                    style.BackgroundColor = Color.FromArgb(33, 88, 103);
+                    style.ForegroundColor = Color.FromArgb(27, 94, 32);
+                    style.BackgroundColor = Color.FromArgb(27, 94, 32);
                     style.Pattern = BackgroundType.Solid;
                     style.Font.Color = Color.White;
+                    style.HorizontalAlignment = TextAlignmentType.Center;
                     style.VerticalAlignment = TextAlignmentType.Center;
+                    cell.SetRowHeight(headerRow0, 28);
                     style.Borders[BorderType.TopBorder].LineStyle = CellBorderType.Thin;
                     style.Borders[BorderType.TopBorder].Color = Color.Black;
                     style.Borders[BorderType.BottomBorder].LineStyle = CellBorderType.Thin;
@@ -722,41 +749,47 @@ namespace Repositories.Repositories
                     cell.SetColumnWidth(17, 25);
                     cell.SetColumnWidth(18, 25);
                     cell.SetColumnWidth(19, 25);
-                  
-
-
+                    cell.SetColumnWidth(20, 18);
+                    cell.SetColumnWidth(21, 18);
+                    cell.SetColumnWidth(22, 18);
+                    cell.SetColumnWidth(23, 18);
+                    range = cell.CreateRange(headerRow0, 0, 1, 24);
+                    range.ApplyStyle(style, st);
 
                     // Set header value
-                    ws.Cells["A1"].PutValue("STT");
-                    ws.Cells["B1"].PutValue("Giờ đăng ký online");
-                    ws.Cells["C1"].PutValue("Tên khách hàng (Trại, đại lý)");
-                    ws.Cells["D1"].PutValue("Mã khách hàng (Trại, đại lý)");
-                    ws.Cells["E1"].PutValue("Tên lái xe");
-                    ws.Cells["F1"].PutValue("Số điện thoại");
-                    ws.Cells["G1"].PutValue("Biển số xe");
-                    ws.Cells["H1"].PutValue("Nhóm tài");
-                    ws.Cells["I1"].PutValue("Giờ xe có mặt");
-                    ws.Cells["J1"].PutValue("Giờ vào cân");
-                    ws.Cells["K1"].PutValue("Giờ cân xong đầu vào");
-                    ws.Cells["L1"].PutValue("Máng");
-                    ws.Cells["M1"].PutValue("Giờ vào máng");
-                    ws.Cells["N1"].PutValue("Giờ ra máng");
-                    ws.Cells["O1"].PutValue("Giờ cân xong đầu ra");
-                    ws.Cells["P1"].PutValue("Thời gian xuất hàng(Phút)");
-                    ws.Cells["Q1"].PutValue("Tình trạng");
-                    ws.Cells["R1"].PutValue("Tổng trọng lượng đã lấy(KG)");
-                    ws.Cells["S1"].PutValue("CSOS");
-                    ws.Cells["T1"].PutValue("Cân vào");
-                    ws.Cells["U1"].PutValue("Cân ra");
-                    ws.Cells["V1"].PutValue("NET WEIGHT");
+                    ws.Cells["A" + headerRow].PutValue("STT");
+                    ws.Cells["B" + headerRow].PutValue("Giờ đăng ký online");
+                    ws.Cells["C" + headerRow].PutValue("Tên khách hàng (Trại, đại lý)");
+                    ws.Cells["D" + headerRow].PutValue("Mã khách hàng (Trại, đại lý)");
+                    ws.Cells["E" + headerRow].PutValue("Tên lái xe");
+                    ws.Cells["F" + headerRow].PutValue("Số điện thoại");
+                    ws.Cells["G" + headerRow].PutValue("Biển số xe");
+                    ws.Cells["H" + headerRow].PutValue("Nhóm tài");
+                    ws.Cells["I" + headerRow].PutValue("Giờ xe có mặt");
+                    ws.Cells["J" + headerRow].PutValue("Giờ vào cân");
+                    ws.Cells["K" + headerRow].PutValue("Giờ cân xong đầu vào");
+                    ws.Cells["L" + headerRow].PutValue("Máng");
+                    ws.Cells["M" + headerRow].PutValue("Giờ vào máng");
+                    ws.Cells["N" + headerRow].PutValue("Giờ ra máng");
+                    ws.Cells["O" + headerRow].PutValue("Kiểm đếm");
+                    ws.Cells["P" + headerRow].PutValue("Xe nâng");
+                    ws.Cells["Q" + headerRow].PutValue("Giờ cân xong đầu ra");
+                    ws.Cells["R" + headerRow].PutValue("Thời gian xuất hàng(Phút)");
+                    ws.Cells["S" + headerRow].PutValue("Tình trạng");
+                    ws.Cells["T" + headerRow].PutValue("Tổng trọng lượng đã lấy(KG)");
+                    ws.Cells["U" + headerRow].PutValue("CSOS");
+                    ws.Cells["V" + headerRow].PutValue("Cân vào");
+                    ws.Cells["W" + headerRow].PutValue("Cân ra");
+                    ws.Cells["X" + headerRow].PutValue("NET WEIGHT");
 
 
                     #endregion
 
                     #region Body
 
-                    range = cell.CreateRange(1, 0, data.Count * 2, 19);
-                    style = ws.Cells["A2"].GetStyle();
+                    const int exportColCount = 24;
+                    range = cell.CreateRange(headerRow, 0, Math.Max(data.Count, 1), exportColCount);
+                    style = ws.Cells["A" + (headerRow + 1)].GetStyle();
                     style.Borders[BorderType.TopBorder].LineStyle = CellBorderType.Thin;
                     style.Borders[BorderType.TopBorder].Color = Color.Black;
                     style.Borders[BorderType.BottomBorder].LineStyle = CellBorderType.Thin;
@@ -768,19 +801,22 @@ namespace Repositories.Repositories
                     style.VerticalAlignment = TextAlignmentType.Center;
                     range.ApplyStyle(style, st);
 
-                    Style alignCenterStyle = ws.Cells["A2"].GetStyle();
+                    Style alignCenterStyle = ws.Cells["A" + (headerRow + 1)].GetStyle();
                     alignCenterStyle.HorizontalAlignment = TextAlignmentType.Center;
 
-                    Style numberStyle = ws.Cells["A2"].GetStyle();
+                    Style numberStyle = ws.Cells["A" + (headerRow + 1)].GetStyle();
                     numberStyle.Number = 3;
                     numberStyle.HorizontalAlignment = TextAlignmentType.Right;
                     numberStyle.VerticalAlignment = TextAlignmentType.Center;
 
-                    int RowIndex = 1;
+                    int RowIndex = headerRow;
+                    ws.FreezePanes(headerRow, 0, headerRow, 0);
 
                     foreach (var item in data)
                     {
                         var customers = SplitCustomer(item.CustomerName);
+                        if (customers.Count == 0)
+                            customers.Add(("", ""));
 
                         int startRow = RowIndex + 1; // dòng bắt đầu
                         int totalRow = customers.Count;
@@ -838,14 +874,16 @@ namespace Repositories.Repositories
                                 ws.Cells["L" + RowIndex].PutValue(item.TroughTypes);
                                 ws.Cells["M" + RowIndex].PutValue(item.VehicleTroughTimeComeIn != null ? item.VehicleTroughTimeComeIn.Value.ToString("HH:mm dd/MM/yyyy") : "");
                                 ws.Cells["N" + RowIndex].PutValue(item.VehicleTroughTimeComeOut != null ? item.VehicleTroughTimeComeOut.Value.ToString("HH:mm dd/MM/yyyy") : "");
-                                ws.Cells["O" + RowIndex].PutValue(item.VehicleWeighingTimeComplete != null ? item.VehicleWeighingTimeComplete.Value.ToString("HH:mm dd/MM/yyyy") : "");
-                                ws.Cells["P" + RowIndex].PutValue(item.totalMinutes);
-                                ws.Cells["Q" + RowIndex].PutValue(TrangThai_name);
-                                ws.Cells["R" + RowIndex].PutValue(item.TotalVehicleTroughWeight);
-                                ws.Cells["S" + RowIndex].PutValue(item.FullName);
-                                ws.Cells["T" + RowIndex].PutValue(item.VehicleWeightIn);
-                                ws.Cells["U" + RowIndex].PutValue(item.VehicleWeightOut);
-                                ws.Cells["V" + RowIndex].PutValue(item.NetWeight);
+                                ws.Cells["O" + RowIndex].PutValue(item.CheckerName);
+                                ws.Cells["P" + RowIndex].PutValue(item.ForkliftName);
+                                ws.Cells["Q" + RowIndex].PutValue(item.VehicleWeighingTimeComplete != null ? item.VehicleWeighingTimeComplete.Value.ToString("HH:mm dd/MM/yyyy") : "");
+                                ws.Cells["R" + RowIndex].PutValue(item.totalMinutes);
+                                ws.Cells["S" + RowIndex].PutValue(TrangThai_name);
+                                ws.Cells["T" + RowIndex].PutValue(item.TotalVehicleTroughWeight);
+                                ws.Cells["U" + RowIndex].PutValue(item.FullName);
+                                ws.Cells["V" + RowIndex].PutValue(item.VehicleWeightIn);
+                                ws.Cells["W" + RowIndex].PutValue(item.VehicleWeightOut);
+                                ws.Cells["X" + RowIndex].PutValue(item.NetWeight);
                          
 
                                 isFirstRow = false;
@@ -874,9 +912,12 @@ namespace Repositories.Repositories
                             ws.Cells.Merge(startRow - 1, 16, totalRow, 1); // Q
                             ws.Cells.Merge(startRow - 1, 17, totalRow, 1); // R
                             ws.Cells.Merge(startRow - 1, 18, totalRow, 1); // S
+                            ws.Cells.Merge(startRow - 1, 19, totalRow, 1); // T
+                            ws.Cells.Merge(startRow - 1, 20, totalRow, 1); // U
+                            ws.Cells.Merge(startRow - 1, 21, totalRow, 1); // V
+                            ws.Cells.Merge(startRow - 1, 22, totalRow, 1); // W
+                            ws.Cells.Merge(startRow - 1, 23, totalRow, 1); // X
                         }
-                        RowIndex++;
-
                     }
 
                     #endregion
@@ -1116,7 +1157,7 @@ namespace Repositories.Repositories
 
             return result;
         }
-        public async Task<string> ExportTimeProductDelivery(List<VehicleInspectionTimeProductDeliveryModel> data, string FilePath)
+        public async Task<string> ExportTimeProductDelivery(List<VehicleInspectionTimeProductDeliveryModel> data, string FilePath, string logoPath = null, string reportTitle = null)
         {
             var pathResult = string.Empty;
             try
@@ -1128,21 +1169,30 @@ namespace Repositories.Repositories
                     ws.Name = "Danh sách xe";
                     Cells cell = ws.Cells;
 
-                    var range = ws.Cells.CreateRange(0, 0, 1, 1);
                     StyleFlag st = new StyleFlag();
                     st.All = true;
-                    Style style = ws.Cells["A1"].GetStyle();
+
+                    const int columnCount = 22;
+                    int headerRow0 = CmsExcelReportBanner.Write(
+                        ws,
+                        logoPath,
+                        string.IsNullOrWhiteSpace(reportTitle) ? "Báo cáo đo lường thời gian sản xuất" : reportTitle,
+                        DateTime.Now,
+                        columnCount);
+                    int headerRow = headerRow0 + 1;
 
                     #region Header
-                    range = cell.CreateRange(0, 0, 1, 19);
-                    style = ws.Cells["A1"].GetStyle();
+                    var range = cell.CreateRange(headerRow0, 0, 1, columnCount);
+                    Style style = ws.Cells["A" + headerRow].GetStyle();
                     style.Font.IsBold = true;
                     style.IsTextWrapped = true;
-                    style.ForegroundColor = Color.FromArgb(33, 88, 103);
-                    style.BackgroundColor = Color.FromArgb(33, 88, 103);
+                    style.ForegroundColor = Color.FromArgb(27, 94, 32);
+                    style.BackgroundColor = Color.FromArgb(27, 94, 32);
                     style.Pattern = BackgroundType.Solid;
                     style.Font.Color = Color.White;
+                    style.HorizontalAlignment = TextAlignmentType.Center;
                     style.VerticalAlignment = TextAlignmentType.Center;
+                    cell.SetRowHeight(headerRow0, 28);
                     style.Borders[BorderType.TopBorder].LineStyle = CellBorderType.Thin;
                     style.Borders[BorderType.TopBorder].Color = Color.Black;
                     style.Borders[BorderType.BottomBorder].LineStyle = CellBorderType.Thin;
@@ -1153,64 +1203,64 @@ namespace Repositories.Repositories
                     style.Borders[BorderType.RightBorder].Color = Color.Black;
                     range.ApplyStyle(style, st);
 
-                    // Set column width
                     cell.SetColumnWidth(0, 8);
                     cell.SetColumnWidth(1, 20);
-                    cell.SetColumnWidth(2, 40);
-                    cell.SetColumnWidth(3, 20);
-                    cell.SetColumnWidth(4, 20);
-                    cell.SetColumnWidth(5, 30);
-                    cell.SetColumnWidth(6, 30);
-                    cell.SetColumnWidth(7, 25);
-                    cell.SetColumnWidth(8, 25);
-                    cell.SetColumnWidth(9, 25);
-                    cell.SetColumnWidth(10, 25);
-                    cell.SetColumnWidth(11, 25);
-                    cell.SetColumnWidth(12, 25);
-                    cell.SetColumnWidth(13, 25);
-                    cell.SetColumnWidth(14, 25);
-                    cell.SetColumnWidth(15, 25);
-                    cell.SetColumnWidth(16, 25);
-                    cell.SetColumnWidth(17, 25);
-                    cell.SetColumnWidth(18, 25);
-                    cell.SetColumnWidth(19, 25);
-                    cell.SetColumnWidth(20, 25);
-                    cell.SetColumnWidth(21, 25);
+                    cell.SetColumnWidth(2, 20);
+                    cell.SetColumnWidth(3, 16);
+                    cell.SetColumnWidth(4, 32);
+                    cell.SetColumnWidth(5, 22);
+                    cell.SetColumnWidth(6, 16);
+                    cell.SetColumnWidth(7, 12);
+                    cell.SetColumnWidth(8, 12);
+                    cell.SetColumnWidth(9, 20);
+                    cell.SetColumnWidth(10, 20);
+                    cell.SetColumnWidth(11, 12);
+                    cell.SetColumnWidth(12, 12);
+                    cell.SetColumnWidth(13, 14);
+                    cell.SetColumnWidth(14, 16);
+                    cell.SetColumnWidth(15, 12);
+                    cell.SetColumnWidth(16, 12);
+                    cell.SetColumnWidth(17, 12);
+                    cell.SetColumnWidth(18, 10);
+                    cell.SetColumnWidth(19, 12);
+                    cell.SetColumnWidth(20, 20);
+                    cell.SetColumnWidth(21, 20);
 
-
-
-
-                    // Set header value
-                    ws.Cells["A1"].PutValue("STT");
-                    ws.Cells["B1"].PutValue("Giờ đăng ký online");
-                    ws.Cells["C1"].PutValue("Giờ đăng tài");
-                    ws.Cells["D1"].PutValue("Biển số xe");
-                    ws.Cells["E1"].PutValue("Tên Khách hàng");
-                    ws.Cells["F1"].PutValue("Mã Khách hàng");
-                    ws.Cells["G1"].PutValue("Tl hàng cho phép");
-                    ws.Cells["H1"].PutValue("Máng xuất");
-                    ws.Cells["I1"].PutValue("Xe nâng");
-                    ws.Cells["J1"].PutValue("Thời gian xe vào máng");
-                    ws.Cells["K1"].PutValue("Thời gian xe ra khỏi máng");
-                    ws.Cells["L1"].PutValue("Cân vào");
-                    ws.Cells["M1"].PutValue("Cân ra");
-                    ws.Cells["N1"].PutValue("NET WEIGHT");
-                    ws.Cells["O1"].PutValue(" T.Lượng đơn hàng");
-                    ws.Cells["P1"].PutValue("số bao");
-                    ws.Cells["Q1"].PutValue("Trừ bì");
-                    ws.Cells["R1"].PutValue("Lệch");
-                    ws.Cells["S1"].PutValue("LIMIT");
-                    ws.Cells["T1"].PutValue("Duyệt");
-                    ws.Cells["U1"].PutValue("Giờ cân vào");
-                    ws.Cells["V1"].PutValue("Giờ cân ra");
-
-
+                    ws.Cells["A" + headerRow].PutValue("STT");
+                    ws.Cells["B" + headerRow].PutValue("Giờ đăng ký online");
+                    ws.Cells["C" + headerRow].PutValue("Giờ đăng tài");
+                    ws.Cells["D" + headerRow].PutValue("Biển số xe");
+                    ws.Cells["E" + headerRow].PutValue("Tên Khách hàng");
+                    ws.Cells["F" + headerRow].PutValue("Mã Khách hàng");
+                    ws.Cells["G" + headerRow].PutValue("Tl hàng cho phép");
+                    ws.Cells["H" + headerRow].PutValue("Máng xuất");
+                    ws.Cells["I" + headerRow].PutValue("Xe nâng");
+                    ws.Cells["J" + headerRow].PutValue("Thời gian xe vào máng");
+                    ws.Cells["K" + headerRow].PutValue("Thời gian xe ra khỏi máng");
+                    ws.Cells["L" + headerRow].PutValue("Cân vào");
+                    ws.Cells["M" + headerRow].PutValue("Cân ra");
+                    ws.Cells["N" + headerRow].PutValue("NET WEIGHT");
+                    ws.Cells["O" + headerRow].PutValue("T.Lượng đơn hàng");
+                    ws.Cells["P" + headerRow].PutValue("Số bao");
+                    ws.Cells["Q" + headerRow].PutValue("Trừ bì");
+                    ws.Cells["R" + headerRow].PutValue("Lệch");
+                    ws.Cells["S" + headerRow].PutValue("LIMIT");
+                    ws.Cells["T" + headerRow].PutValue("Duyệt");
+                    ws.Cells["U" + headerRow].PutValue("Giờ cân vào");
+                    ws.Cells["V" + headerRow].PutValue("Giờ cân ra");
+                    range.ApplyStyle(style, st);
                     #endregion
 
                     #region Body
+                    int bodyRows = 0;
+                    foreach (var item in data)
+                    {
+                        var preview = SplitCustomer(item.CustomerName);
+                        bodyRows += preview.Count == 0 ? 1 : preview.Count;
+                    }
 
-                    range = cell.CreateRange(1, 0, data.Count * 2, 21);
-                    style = ws.Cells["A2"].GetStyle();
+                    range = cell.CreateRange(headerRow, 0, bodyRows, columnCount);
+                    style = ws.Cells["A" + (headerRow + 1)].GetStyle();
                     style.Borders[BorderType.TopBorder].LineStyle = CellBorderType.Thin;
                     style.Borders[BorderType.TopBorder].Color = Color.Black;
                     style.Borders[BorderType.BottomBorder].LineStyle = CellBorderType.Thin;
@@ -1222,29 +1272,23 @@ namespace Repositories.Repositories
                     style.VerticalAlignment = TextAlignmentType.Center;
                     range.ApplyStyle(style, st);
 
-                    Style alignCenterStyle = ws.Cells["A2"].GetStyle();
-                    alignCenterStyle.HorizontalAlignment = TextAlignmentType.Center;
-
-                    Style numberStyle = ws.Cells["A2"].GetStyle();
+                    Style numberStyle = ws.Cells["A" + (headerRow + 1)].GetStyle();
                     numberStyle.Number = 3;
                     numberStyle.HorizontalAlignment = TextAlignmentType.Right;
                     numberStyle.VerticalAlignment = TextAlignmentType.Center;
 
-                    int RowIndex = 1;
+                    int RowIndex = headerRow;
+                    ws.FreezePanes(headerRow, 0, headerRow, 0);
 
                     foreach (var item in data)
                     {
                         var customers = SplitCustomer(item.CustomerName);
+                        if (customers.Count == 0)
+                            customers.Add(("", ""));
 
-                        int startRow = RowIndex + 1; // dòng bắt đầu
+                        int startRow = RowIndex + 1;
                         int totalRow = customers.Count;
-
                         bool isFirstRow = true;
-                        var TrangThai_name = "";
-  
-
-
-                        string ttchitiet = string.Empty;
 
                         foreach (var cus in customers)
                         {
@@ -1253,30 +1297,30 @@ namespace Repositories.Repositories
                             if (isFirstRow)
                             {
                                 ws.Cells["A" + RowIndex].PutValue(item.RecordNumber);
-                                ws.Cells["B" + RowIndex].PutValue(item.RegisterDateOnline!=null?((DateTime)item.RegisterDateOnline).ToString("HH:mm dd/MM/yyyy"):"");
-                                ws.Cells["C" + RowIndex].PutValue(item.VehicleArrivalDate!=null?((DateTime)item.VehicleArrivalDate).ToString("HH:mm dd/MM/yyyy"):"");
+                                ws.Cells["B" + RowIndex].PutValue(item.RegisterDateOnline != null ? ((DateTime)item.RegisterDateOnline).ToString("HH:mm dd/MM/yyyy") : "");
+                                ws.Cells["C" + RowIndex].PutValue(item.VehicleArrivalDate != null ? ((DateTime)item.VehicleArrivalDate).ToString("HH:mm dd/MM/yyyy") : "");
                                 ws.Cells["D" + RowIndex].PutValue(item.VehicleNumber);
 
                                 ws.Cells["G" + RowIndex].PutValue(item.VehicleWeightMax);
                                 ws.Cells["G" + RowIndex].SetStyle(numberStyle);
                                 ws.Cells["H" + RowIndex].PutValue(item.TroughTypes);
-                                ws.Cells["I" + RowIndex].PutValue("");
+                                ws.Cells["I" + RowIndex].PutValue(item.Forklift ?? "");
                                 ws.Cells["J" + RowIndex].PutValue(item.VehicleWeighingTimeComeIn != null ? item.VehicleWeighingTimeComeIn.Value.ToString("HH:mm dd/MM/yyyy") : "");
                                 ws.Cells["K" + RowIndex].PutValue(item.VehicleWeighingTimeComeOut != null ? item.VehicleWeighingTimeComeOut.Value.ToString("HH:mm dd/MM/yyyy") : "");
-                               
+
                                 ws.Cells["L" + RowIndex].PutValue(item.VehicleWeightIn != null ? item.VehicleWeightIn : 0);
                                 ws.Cells["L" + RowIndex].SetStyle(numberStyle);
                                 ws.Cells["M" + RowIndex].PutValue(item.VehicleWeightOut != null ? item.VehicleWeightOut : 0);
                                 ws.Cells["M" + RowIndex].SetStyle(numberStyle);
-                                ws.Cells["N" + RowIndex].PutValue((item.NetWeight != null ? item.NetWeight.Value : 0).ToString("N0"));
+                                ws.Cells["N" + RowIndex].PutValue(item.NetWeight != null ? item.NetWeight.Value : 0);
                                 ws.Cells["N" + RowIndex].SetStyle(numberStyle);
-                                ws.Cells["O" + RowIndex].PutValue((item.OrderWeight != null ? item.OrderWeight.Value : 0).ToString("N2"));
+                                ws.Cells["O" + RowIndex].PutValue(item.OrderWeight != null ? item.OrderWeight.Value : 0);
                                 ws.Cells["O" + RowIndex].SetStyle(numberStyle);
-                                ws.Cells["P" + RowIndex].PutValue((item.TotalBag != null ? item.TotalBag.Value : 0).ToString("N2"));
+                                ws.Cells["P" + RowIndex].PutValue(item.TotalBag != null ? item.TotalBag.Value : 0);
                                 ws.Cells["P" + RowIndex].SetStyle(numberStyle);
-                                ws.Cells["Q" + RowIndex].PutValue((item.DeductionWeight != null ? item.DeductionWeight.Value : 0).ToString("N2"));
+                                ws.Cells["Q" + RowIndex].PutValue(item.DeductionWeight != null ? item.DeductionWeight.Value : 0);
                                 ws.Cells["Q" + RowIndex].SetStyle(numberStyle);
-                                ws.Cells["R" + RowIndex].PutValue((item.DifferenceWeight != null ? item.DifferenceWeight.Value : 0).ToString("N0"));
+                                ws.Cells["R" + RowIndex].PutValue(item.DifferenceWeight != null ? item.DifferenceWeight.Value : 0);
                                 ws.Cells["R" + RowIndex].SetStyle(numberStyle);
                                 ws.Cells["S" + RowIndex].PutValue(item.LimitValue);
                                 ws.Cells["S" + RowIndex].SetStyle(numberStyle);
@@ -1284,49 +1328,46 @@ namespace Repositories.Repositories
                                 ws.Cells["U" + RowIndex].PutValue(item.VehicleTroughTimeComeOut != null ? item.VehicleTroughTimeComeOut.Value.ToString("HH:mm dd/MM/yyyy") : "");
                                 ws.Cells["V" + RowIndex].PutValue(item.VehicleWeighingTimeComplete != null ? item.VehicleWeighingTimeComplete.Value.ToString("HH:mm dd/MM/yyyy") : "");
 
-
                                 isFirstRow = false;
                             }
 
                             ws.Cells["E" + RowIndex].PutValue(cus.Name);
                             ws.Cells["F" + RowIndex].PutValue(cus.Code);
                         }
-                        // 👉 MERGE CELL
+
                         if (totalRow > 1)
                         {
-                            ws.Cells.Merge(startRow - 1, 0, totalRow, 1); // A
-                            ws.Cells.Merge(startRow - 1, 1, totalRow, 1); // B
-                            ws.Cells.Merge(startRow - 1, 2, totalRow, 1); // C
-                            ws.Cells.Merge(startRow - 1, 3, totalRow, 1); // D
-                            ws.Cells.Merge(startRow - 1, 6, totalRow, 1); // G
-                            ws.Cells.Merge(startRow - 1, 7, totalRow, 1); // H
-                            ws.Cells.Merge(startRow - 1, 8, totalRow, 1); // I
-                            ws.Cells.Merge(startRow - 1, 9, totalRow, 1); // J
-                            ws.Cells.Merge(startRow - 1, 10, totalRow, 1); // K
-                            ws.Cells.Merge(startRow - 1, 11, totalRow, 1); // L
-                            ws.Cells.Merge(startRow - 1, 12, totalRow, 1); // M
-                            ws.Cells.Merge(startRow - 1, 13, totalRow, 1); // N
-                            ws.Cells.Merge(startRow - 1, 14, totalRow, 1); // O
-                            ws.Cells.Merge(startRow - 1, 15, totalRow, 1); // P
-                            ws.Cells.Merge(startRow - 1, 16, totalRow, 1); // Q
-                            ws.Cells.Merge(startRow - 1, 17, totalRow, 1); // R
-                            ws.Cells.Merge(startRow - 1, 18, totalRow, 1); // S
-                            ws.Cells.Merge(startRow - 1, 19, totalRow, 1); // T
-                            ws.Cells.Merge(startRow - 1, 20, totalRow, 1); // U
-                            ws.Cells.Merge(startRow - 1, 21, totalRow, 1); // V
+                            ws.Cells.Merge(startRow - 1, 0, totalRow, 1);
+                            ws.Cells.Merge(startRow - 1, 1, totalRow, 1);
+                            ws.Cells.Merge(startRow - 1, 2, totalRow, 1);
+                            ws.Cells.Merge(startRow - 1, 3, totalRow, 1);
+                            ws.Cells.Merge(startRow - 1, 6, totalRow, 1);
+                            ws.Cells.Merge(startRow - 1, 7, totalRow, 1);
+                            ws.Cells.Merge(startRow - 1, 8, totalRow, 1);
+                            ws.Cells.Merge(startRow - 1, 9, totalRow, 1);
+                            ws.Cells.Merge(startRow - 1, 10, totalRow, 1);
+                            ws.Cells.Merge(startRow - 1, 11, totalRow, 1);
+                            ws.Cells.Merge(startRow - 1, 12, totalRow, 1);
+                            ws.Cells.Merge(startRow - 1, 13, totalRow, 1);
+                            ws.Cells.Merge(startRow - 1, 14, totalRow, 1);
+                            ws.Cells.Merge(startRow - 1, 15, totalRow, 1);
+                            ws.Cells.Merge(startRow - 1, 16, totalRow, 1);
+                            ws.Cells.Merge(startRow - 1, 17, totalRow, 1);
+                            ws.Cells.Merge(startRow - 1, 18, totalRow, 1);
+                            ws.Cells.Merge(startRow - 1, 19, totalRow, 1);
+                            ws.Cells.Merge(startRow - 1, 20, totalRow, 1);
+                            ws.Cells.Merge(startRow - 1, 21, totalRow, 1);
                         }
-                        RowIndex++;
-
                     }
 
                     #endregion
-                    wb.Save(FilePath);
+                    wb.Save(FilePath, SaveFormat.Xlsx);
                     pathResult = FilePath;
                 }
             }
             catch (Exception ex)
             {
-                LogHelper.InsertLogTelegram("ExportDeposit - OrderRepository: " + ex);
+                LogHelper.InsertLogTelegram("ExportTimeProductDelivery - VehicleInspectionRepository: " + ex);
             }
             return pathResult;
         }
@@ -1360,6 +1401,279 @@ namespace Repositories.Repositories
                 LogHelper.InsertLogTelegram("GetListVehicleInspectionSynthetic - VehicleInspectionRepository: " + ex);
             }
             return null;
+        }
+
+        public async Task<WeighOutDailyReportResult> GetWeighOutDailyReport(WeighOutDailyReportSearchModel search)
+        {
+            var result = new WeighOutDailyReportResult();
+            try
+            {
+                search ??= new WeighOutDailyReportSearchModel();
+                var pageIndex = WeighOutDailyReportRules.NormalizePageIndex(search.PageIndex);
+                var pageSize = WeighOutDailyReportRules.NormalizePageSize(search.PageSize);
+
+                var timeReset = await ResolveTimeResetAsync();
+                var fromDate = ParseReportDate(search.FromDate) ?? DateTime.Today;
+                var toDate = ParseReportDate(search.ToDate) ?? fromDate;
+                var (start, end) = WeighOutDailyReportRules.ResolveWindow(fromDate, toDate, timeReset);
+
+                var vehicles = await _VehicleInspectionDAL.GetVehiclesForWeighOutDailyReport(start, end, search.VehicleNumber)
+                    ?? new List<CartoFactoryModel>();
+
+                await AttachHistoricalObd(vehicles);
+                await AttachTroughTimesFromHistory(vehicles);
+                await AttachMultiWeightList(vehicles);
+                await AttachWeightMax(vehicles);
+
+                result.Kpi = BuildKpi(vehicles);
+                result.TotalRows = vehicles.Count;
+                result.PageIndex = pageIndex;
+                result.PageSize = pageSize;
+                result.TotalPages = WeighOutDailyReportRules.PageCount(result.TotalRows, pageSize);
+                if (pageIndex > result.TotalPages) pageIndex = result.TotalPages;
+                result.PageIndex = pageIndex;
+                result.TimeReset = $"{(int)timeReset.TotalHours:D2}:{timeReset.Minutes:D2}";
+                result.WindowStart = start;
+                result.WindowEnd = end;
+
+                var page = vehicles
+                    .Skip((pageIndex - 1) * pageSize)
+                    .Take(pageSize)
+                    .ToList();
+
+                var sttStart = (pageIndex - 1) * pageSize;
+                result.Rows = page.Select((item, i) => MapReportRow(item, sttStart + i + 1)).ToList();
+                result.MaxObdCount = result.Rows.Count == 0 ? 1 : Math.Max(1, result.Rows.Max(r => r.ObdDeliveries.Count));
+                return result;
+            }
+            catch (Exception ex)
+            {
+                LogHelper.InsertLogTelegram("GetWeighOutDailyReport - VehicleInspectionRepository: " + ex);
+            }
+            return result;
+        }
+
+        public async Task<string> ExportWeighOutDailyReport(WeighOutDailyReportSearchModel search, string filePath, string logoPath = null, string reportTitle = null)
+        {
+            try
+            {
+                search ??= new WeighOutDailyReportSearchModel();
+                search.PageIndex = 1;
+                search.PageSize = 50;
+                // Xuất toàn bộ dòng, không phân trang
+                var timeReset = await ResolveTimeResetAsync();
+                var fromDate = ParseReportDate(search.FromDate) ?? DateTime.Today;
+                var toDate = ParseReportDate(search.ToDate) ?? fromDate;
+                var (start, end) = WeighOutDailyReportRules.ResolveWindow(fromDate, toDate, timeReset);
+                var vehicles = await _VehicleInspectionDAL.GetVehiclesForWeighOutDailyReport(start, end, search.VehicleNumber)
+                    ?? new List<CartoFactoryModel>();
+                await AttachHistoricalObd(vehicles);
+                await AttachTroughTimesFromHistory(vehicles);
+                await AttachMultiWeightList(vehicles);
+                await AttachWeightMax(vehicles);
+                var rows = vehicles.Select((item, i) => MapReportRow(item, i + 1)).ToList();
+                var maxObd = rows.Count == 0 ? 1 : Math.Max(1, rows.Max(r => r.ObdDeliveries.Count));
+
+                var wb = new Workbook();
+                var ws = wb.Worksheets[0];
+                ws.Name = "CAN XE XUAT";
+                var cells = ws.Cells;
+
+                var headers = new List<string>
+                {
+                    "STT", "Ngày đăng tải", "Biển số xe", "Tên đại lý"
+                };
+                for (var i = 1; i <= maxObd; i++) headers.Add("OBD" + i);
+                headers.AddRange(new[]
+                {
+                    "Giờ đăng tải", "Giờ cân vào", "Giờ cân ra", "Vào máng", "Ra máng",
+                    "CL cho phép (kg)", "Duyệt cân xe",
+                    "TL trên PXH (kg)", "Net cân vào (kg)", "Net cân ra (kg)", "Chênh lệch bì (kg)"
+                });
+
+                int headerRow0 = CmsExcelReportBanner.Write(
+                    ws,
+                    logoPath,
+                    string.IsNullOrWhiteSpace(reportTitle) ? "Báo cáo kết quả cân xe xuất hàng theo ngày" : reportTitle,
+                    DateTime.Now,
+                    headers.Count);
+                int headerRow = headerRow0 + 1;
+
+                var headerStyle = cells["A" + headerRow].GetStyle();
+                headerStyle.Font.IsBold = true;
+                headerStyle.Font.Color = Color.White;
+                headerStyle.ForegroundColor = Color.FromArgb(27, 94, 32);
+                headerStyle.BackgroundColor = Color.FromArgb(27, 94, 32);
+                headerStyle.Pattern = BackgroundType.Solid;
+                headerStyle.HorizontalAlignment = TextAlignmentType.Center;
+                headerStyle.VerticalAlignment = TextAlignmentType.Center;
+                headerStyle.IsTextWrapped = true;
+                cells.SetRowHeight(headerRow0, 28);
+
+                for (var c = 0; c < headers.Count; c++)
+                {
+                    cells[headerRow0, c].PutValue(headers[c]);
+                    cells[headerRow0, c].SetStyle(headerStyle);
+                    cells.SetColumnWidth(c, c == 3 ? 32 : 14);
+                }
+
+                ws.FreezePanes(headerRow, 4, headerRow, 4);
+
+                for (var r = 0; r < rows.Count; r++)
+                {
+                    var row = rows[r];
+                    var excelRow = headerRow + r;
+                    var c = 0;
+                    cells[excelRow, c++].PutValue(row.Stt);
+                    cells[excelRow, c++].PutValue(row.RegisterDayMonth);
+                    cells[excelRow, c++].PutValue(row.VehicleNumber ?? "");
+                    cells[excelRow, c++].PutValue(row.DealerName ?? "");
+                    for (var o = 0; o < maxObd; o++)
+                    {
+                        cells[excelRow, c++].PutValue(o < row.ObdDeliveries.Count ? row.ObdDeliveries[o] : "");
+                    }
+                    cells[excelRow, c++].PutValue(row.RegisterTime);
+                    cells[excelRow, c++].PutValue(row.WeighInTime);
+                    cells[excelRow, c++].PutValue(row.WeighOutTime);
+                    cells[excelRow, c++].PutValue(row.IntoTroughTime);
+                    cells[excelRow, c++].PutValue(row.OutTroughTime);
+                    PutNullableNumber(cells[excelRow, c++], row.AllowedDiffKg);
+                    cells[excelRow, c++].PutValue(row.WeightApproveStatus ?? "");
+                    PutNullableNumber(cells[excelRow, c++], row.PxhNetWeightKg);
+                    PutNullableNumber(cells[excelRow, c++], row.NetWeightInKg);
+                    PutNullableNumber(cells[excelRow, c++], row.NetWeightOutKg);
+                    PutNullableNumber(cells[excelRow, c++], row.TareDiffKg);
+                }
+
+                wb.Save(filePath, SaveFormat.Xlsx);
+                return filePath;
+            }
+            catch (Exception ex)
+            {
+                LogHelper.InsertLogTelegram("ExportWeighOutDailyReport - VehicleInspectionRepository: " + ex);
+            }
+            return string.Empty;
+        }
+
+        private static void PutNullableNumber(Cell cell, decimal? value)
+        {
+            if (value.HasValue) cell.PutValue(value.Value);
+            else cell.PutValue("");
+        }
+
+        private async Task<TimeSpan> ResolveTimeResetAsync()
+        {
+            try
+            {
+                var list = await _AllCodeDAL.GetListSortByName(AllCodeType.TIME_RESET);
+                if (list != null && list.Count > 0)
+                    return WeighOutDailyReportRules.ParseTimeReset(list[0].UpdateTime);
+            }
+            catch { }
+            return WeighOutDailyReportRules.DefaultTimeReset;
+        }
+
+        private static DateTime? ParseReportDate(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return null;
+            text = text.Trim();
+            if (DateTime.TryParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var iso))
+                return iso.Date;
+            if (DateTime.TryParseExact(text, "dd/MM/yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var vn))
+                return vn.Date;
+            if (DateTime.TryParse(text, out var any))
+                return any.Date;
+            return null;
+        }
+
+        private async Task AttachHistoricalObd(List<CartoFactoryModel> data)
+        {
+            if (data == null || data.Count == 0) return;
+            // Delivery + version mới nhất (ưu tiên ngày nghiệp vụ hiện tại) — khớp B6 khi import/sửa OBD.
+            var links = await _VehicleInspectionDAL.GetObdByVehicleIdsHistorical(data.Select(x => x.Id));
+            var map = (links ?? new List<VehicleInspectionObdModel>())
+                .GroupBy(x => x.VehicleInspectionId)
+                .ToDictionary(g => g.Key, g => g.ToList());
+            foreach (var item in data)
+            {
+                item.ObdList = map.TryGetValue(item.Id, out var list) ? list : new List<VehicleInspectionObdModel>();
+                item.ObdDeliveriesText = string.Join(", ", item.ObdList.Select(x => x.Delivery.ToString()));
+            }
+        }
+
+        private async Task AttachTroughTimesFromHistory(List<CartoFactoryModel> data)
+        {
+            if (data == null || data.Count == 0) return;
+            var map = await _VehicleInspectionDAL.GetTroughTimeAggByVehicleIds(data.Select(x => x.Id));
+            foreach (var item in data)
+            {
+                if (!map.TryGetValue(item.Id, out var agg)) continue;
+                if (!item.VehicleTroughTimeComeIn.HasValue && agg.MinStart.HasValue)
+                    item.VehicleTroughTimeComeIn = agg.MinStart;
+                if (!item.VehicleTroughTimeComeOut.HasValue && agg.MaxEnd.HasValue)
+                    item.VehicleTroughTimeComeOut = agg.MaxEnd;
+            }
+        }
+
+        private async Task AttachWeightMax(List<CartoFactoryModel> data)
+        {
+            if (data == null || data.Count == 0) return;
+            var map = await _VehicleInspectionDAL.GetLatestWeightMaxByPlates(data.Select(x => x.VehicleNumber));
+            foreach (var item in data)
+            {
+                var key = WeighOutDailyReportRules.NormalizePlate(item.VehicleNumber);
+                item.VehicleWeightMax = !string.IsNullOrEmpty(key) && map.TryGetValue(key, out var max) ? max : 0m;
+            }
+        }
+
+        public static WeighOutDailyReportKpi BuildKpi(IEnumerable<CartoFactoryModel> vehicles)
+        {
+            var list = vehicles?.ToList() ?? new List<CartoFactoryModel>();
+            var completed = list.Where(x => WeighOutDailyReportRules.IsCompletedB6(x.VehicleWeighingStatus)).ToList();
+            return new WeighOutDailyReportKpi
+            {
+                TotalRegistered = list.Count,
+                TotalCompleted = completed.Count,
+                TotalObd = list.Sum(CountAttachedObd),
+                TotalNetWeightKg = completed.Sum(x => x.ObdNetWeightTotal)
+            };
+        }
+
+        private static int CountAttachedObd(CartoFactoryModel vehicle)
+        {
+            if (vehicle?.ObdList == null || vehicle.ObdList.Count == 0) return 0;
+            return vehicle.ObdList.Count(x => x != null && x.Delivery > 0);
+        }
+
+        public static WeighOutDailyReportRow MapReportRow(CartoFactoryModel item, int stt)
+        {
+            item ??= new CartoFactoryModel();
+            var obds = item.ObdList ?? new List<VehicleInspectionObdModel>();
+            decimal? netIn = item.VehicleWeightIn.HasValue && item.VehicleWeightIn.Value > 0 ? item.VehicleWeightIn : null;
+            decimal? netOut = item.WeighOutNetKg;
+            if (netOut.HasValue && netOut.Value <= 0) netOut = null;
+
+            return new WeighOutDailyReportRow
+            {
+                Stt = stt,
+                VehicleInspectionId = item.Id,
+                RegisterDayMonth = WeighOutDailyReportRules.FormatDayMonth(item.RegisterDateOnline),
+                VehicleNumber = item.VehicleNumber ?? "",
+                DealerName = item.FirstObdShipToName ?? "",
+                ObdDeliveries = obds.Select(x => x.Delivery.ToString()).ToList(),
+                RegisterTime = WeighOutDailyReportRules.FormatHourMinute(item.RegisterDateOnline),
+                WeighInTime = WeighOutDailyReportRules.FormatHourMinute(item.VehicleWeighingTimeComeIn),
+                WeighOutTime = WeighOutDailyReportRules.FormatHourMinute(item.VehicleWeighingTimeComplete),
+                IntoTroughTime = WeighOutDailyReportRules.FormatHourMinute(item.VehicleWeighingTimeComeOut),
+                OutTroughTime = WeighOutDailyReportRules.FormatHourMinute(item.VehicleTroughTimeComeOut),
+                AllowedDiffKg = item.AllowedDiffKg,
+                WeightApproveStatus = item.WeightApproveStatus,
+                PxhNetWeightKg = obds.Count > 0 ? item.ObdNetWeightTotal : (decimal?)null,
+                NetWeightInKg = netIn,
+                NetWeightOutKg = netOut,
+                TareDiffKg = item.TareDiffKg,
+                CompletedB6 = WeighOutDailyReportRules.IsCompletedB6(item.VehicleWeighingStatus)
+            };
         }
     }
 }

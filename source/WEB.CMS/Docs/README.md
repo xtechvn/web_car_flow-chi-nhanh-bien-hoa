@@ -190,7 +190,56 @@ Code ghi: `Services/RegistrationImportService.ImportIfNotExistsAsync` → `Repos
 → `DAL.VehicleInspectionDAL.SaveVehicleInspection`. API n8n và chức năng đẩy lại (mục 4.2) dùng chung service này.
 
 Các màn CMS đọc dữ liệu này: `Car/RegisteredVehicle`, `Car/CartoFactory`, `Car/ProcessingIsLoading`,
-`Car/CallTheScale`, `Car/WeighedInput`, `SummaryReport/TotalVehicleInspection`.
+`Car/CallTheScale`, `Car/WeighedInput`, `SummaryReport/TotalVehicleInspection`, `SummaryReport/DetailSummaryReport`.
+
+### Báo cáo đo lường thời gian sản xuất (`SummaryReport/TimeProductDelivery`)
+
+- Pin 2 hàng header khi cuộn; khung bảng cao theo viewport, rộng hết màn hình.
+- Filter và nút Xuất Excel cùng style báo cáo CMS. Xuất Excel theo khoảng ngày đang xem. Khoảng «Tuần trước» là thứ Hai đến Chủ nhật.
+- Excel: logo Cargill, tên báo cáo, ngày giờ xuất (`CmsExcelReportBanner`); một xe một hoặc nhiều dòng khách hàng, không chèn dòng trắng. Logo nhúng base64 trong DLL nên Production vẫn hiện khi không có file `logo-excel.png`.
+
+### Báo cáo chi tiết ngày (`SummaryReport/DetailSummaryReport`)
+
+- Giờ vào máng / ra máng: `MIN(TroughWeight.StartDate)` / `MAX(TroughWeight.EndDate)`; fallback giờ trên `VehicleInspection`.
+- Cột Kiểm đếm, Xe nâng lấy từ Bước 5 (`CheckerName`, `ForkliftName`).
+- Pin 4 cột trái: STT, Giờ đăng ký online, Tên KH (Trại, đại lý), Tên lái xe; thead dính khi cuộn.
+- Chiều cao bảng tính theo viewport; khi ít dòng thì khung bảng co theo nội dung.
+- Xuất Excel: một xe một hoặc nhiều dòng khách hàng, không chèn dòng trắng giữa các xe.
+- Header Excel: logo Cargill bên trái, tên báo cáo ở giữa vùng mở file, ngày giờ xuất bên dưới (`CmsExcelReportBanner`). Logo nhúng base64 trong DLL (bản nền trắng), không phụ thuộc file trên server.
+
+### Báo cáo cân xe xuất hàng theo ngày (`SummaryReport/WeighOutDailyReport`)
+
+- Pin 2 hàng header và 4 cột đầu: STT, Ngày đăng tải, Biển số xe, Tên đại lý.
+- Bộ lọc ngày chỉ tải lại khi chọn xong ngày. Bấm icon lịch chưa đổi ngày thì giữ nguyên bảng. Nếu Ngày từ lớn hơn Đến thì Đến được đặt bằng Ngày từ.
+- Ô biển số: có chữ thì hiện nút xóa; nút kính lúp tìm biển số.
+- Xuất Excel dùng cùng header `CmsExcelReportBanner` (logo base64, tên báo cáo, ngày giờ xuất).
+- Flash card **Tổng OBD trong ngày**: số OBD (Delivery) gắn trên các xe của báo cáo, theo bộ lọc ngày và biển số. Tính cả xe chưa hoàn thành B6.
+- Bốn flash card Tổng xe đăng ký, Tổng xe hoàn thành, Tổng OBD trong ngày và Tổng Net Weight nằm trên một hàng khi khung từ khoảng 760px. Màn hình hẹp hơn xếp 2 cột để số không bị cắt.
+- OBD trên báo cáo lấy theo **Delivery** đã gắn xe + Version mới nhất (ưu tiên ngày nghiệp vụ hiện tại), `SUM` mọi dòng cùng Delivery — khớp B6. Import/sửa OBD rồi F5 báo cáo là số mới.
+- Giờ ra máng trống trên phiếu được bù từ `MAX(TroughWeight.EndDate)`.
+
+### B2 Xử lý đăng tài (`Car/ProcessingIsLoading`)
+
+- Click **Biển số xe** hoặc **Mã số khách hàng** để copy nội dung. Tooltip: `Click to copy`. Chữ hai cột bôi đen được, cursor dạng text. Áp dụng cả bảng Chưa xử lý và Đã xử lý. Icon sửa vẫn mở form chỉnh sửa.
+
+### B4 Cân vào (`Car/WeighedInput`)
+
+- Cột **Tải trọng xe (kg)** nằm giữa **Name** và **Net Weight (Σ OBD)**. Giá trị là K đăng kiểm (`VehicleWeightMax`), chỉ đọc. Realtime cập nhật khi sửa Quản lý Đăng kiểm.
+- Cột **CS nội bộ** nằm giữa **Phân loại hàng bao / xá** và **Ghi chú**. Hiện cùng `VehicleInspection.CSInternalNotes` đã nhập ở B2. Sửa được trên cả bảng Chưa xử lý và Đã xử lý. Rời ô thì lưu database bằng `UpdateStatus` type 15. Xóa hết nội dung rồi rời ô thì lưu thành trống.
+
+### B5 Gọi máng (`ListCar/CarCallList`)
+
+- Cột **Ghi chú** lưu khi rời ô. Xóa hết nội dung rồi rời ô thì ghi chú được lưu thành trống.
+
+### B6 Cân ra (`ListCar/ListVehicles`)
+
+- **Net cân đầu ra (kg)** là một giá trị user nhập. Kind 1 (`VehicleMultiWeight.WeightKind = 1`) lưu một dòng / xe.
+- Đổi Blank ↔ Đã cân ra chỉ đổi `VehicleWeighingStatus`. Không cộng lại `VehicleWeightOut`.
+- Ở **Đã xử lý**, chọn lại Blank thì render lại **Danh sách xe đã cân ra** ngay, không cần F5. Xe rời danh sách đã xử lý và trở lại bảng chờ.
+- SignalR B6 gửi lại `MultiWeightList` và số kg chuẩn để UI giữ `data-line-id` của dòng đang sửa.
+- Dòng Kind 1 trùng do lỗi cũ được bỏ khi hiển thị (`WeighOutNetRules.CanonicalOutKg`) và được gộp bằng `Scripts/bien_hoa/07_repair_weigh_out_kind1.sql`.
+- Net cân Repete và Net cân xe tải vẫn nhiều dòng, tổng = SUM.
+- Từ cut-off đến 23:59, F5 vẫn hiện ca đang chạy. Ca mới đăng ký sau cut-off chỉ nằm `Car/RegisteredVehicle`. Sau 00:00, 6 bước chuyển sang ca mới. Mốc đầu cửa sổ không lấy xe số 1 đăng ký sau cut-off đang query (`Scripts/bien_hoa/08_fix_list_prevdatetime_cutoff.sql`).
 
 ### 4.1 Màn "Danh sách xe đăng ký" (`Car/CartoFactory`) – quy tắc gốc của dự án
 
@@ -217,7 +266,10 @@ Giờ cut-off lấy **động** từ `AllCode.TIME_RESET` (màn `/Configuration`
 |---|---|---|---|
 | Từ 00:00 đến cut-off hôm nay | Xe đến nhà máy (`Car/CartoFactory`) | `SP_GetListVehicleInspection`: `RegisterDateOnline` trong `[mốc xe số 1, cut-off hôm nay]` | Kênh `Add_ReceiveRegistration_BinhDinh` → `ReceiveRegistration` |
 | Từ cut-off đến 24:00 | Xe đăng ký online (`Car/RegisteredVehicle`) | `SP_GetListRegisteredVehicle`: `RegisterDateOnline >= cut-off hôm nay` | Kênh `..._DK` → `ReceiveRegistration_DK` |
-| Sau 00:00 ngày hôm sau | Xe đăng ký sau cut-off hôm trước chuyển sang CartoFactory | Cùng SP CartoFactory (cửa sổ mới) | — |
+
+Cột **Giờ đăng ký online** trên `Car/RegisteredVehicle` hiện `HH:mm:ss` để đối chiếu với giờ cut-off.
+| Từ cut-off đến 24:00 | 6 bước vẫn hiện ca đang chạy | List SP: `RegisterDateOnline` trong `(cut-off hôm trước − 5 phút, cut-off hôm nay]`. Không lấy xe số 1 của ca mới | F5 đọc SQL cùng cửa sổ |
+| Sau 00:00 ngày hôm sau | Xe đăng ký sau cut-off hôm trước chuyển sang CartoFactory và 6 bước | Cửa sổ mới bắt đầu từ xe số 1 của ca mới | — |
 
 `RegistrationImportService` chọn kênh publish theo `RegistrationTime` so với cut-off hôm nay (đọc `TIME_RESET` từ DB). Không đẩy nhầm vào CartoFactory sau cut-off → F5 không còn “mất dòng hub”.
 
@@ -357,3 +409,15 @@ Node Code parse `content` thành object rồi node HTTP gửi `JSON.stringify($j
 API riêng cho chatbot LangGraph: `/api/chatbot/*` (Swagger `/swagger/chatbot`).  
 Hợp đồng đầy đủ: [`docs/chatbot-api.md`](../../docs/chatbot-api.md).  
 Config mẫu: [`appsettings.Chatbot.example.json`](../appsettings.Chatbot.example.json) — merge section `ChatbotApi` vào `appsettings.json` (không commit secret).
+
+## 10. Đăng kiểm — sửa biển số
+
+Trang `/Inspection/Index`, lightbox **Cập nhật đăng kiểm**: sửa được **Biển số xe**. Mở từ B2 vẫn khóa biển vì đang bind theo xe.
+
+Khi biển đổi, `POST /Inspection/SetUp`:
+1. Chặn biển trùng hồ sơ đăng kiểm khác, hoặc biển đang gắn xe chưa cân ra.
+2. Cập nhật `Inspection.VehicleNumber`.
+3. Đổi biển các `VehicleInspection` chưa cân ra / chưa đánh rác.
+4. Clear `AudioPath` + `AudioPathMang`, đẩy queue TTS gọi cân và gọi máng (`PlateAudioGuardService`).
+
+Xe đã cân ra giữ biển cũ. Hồ sơ đăng kiểm không lưu file audio.

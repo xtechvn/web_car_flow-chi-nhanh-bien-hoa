@@ -25,23 +25,29 @@ namespace WEB.CMS.Controllers
     {
         private const long ImportMaxFileSize = 5 * 1024 * 1024;
         private readonly IInspectionRepository _inspectionRepository;
+        private readonly IVehicleInspectionRepository _vehicleInspectionRepository;
         private readonly IAllCodeRepository _allCodeRepository;
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _webHostEnvironment;
         private readonly IHubContext<CarHub> _hubContext;
+        private readonly PlateAudioGuardService _plateAudioGuard;
 
         public InspectionController(
             IConfiguration configuration,
             IInspectionRepository inspectionRepository,
+            IVehicleInspectionRepository vehicleInspectionRepository,
             IAllCodeRepository allCodeRepository,
             IWebHostEnvironment webHostEnvironment,
-            IHubContext<CarHub> hubContext)
+            IHubContext<CarHub> hubContext,
+            PlateAudioGuardService plateAudioGuard)
         {
             _configuration = configuration;
             _inspectionRepository = inspectionRepository;
+            _vehicleInspectionRepository = vehicleInspectionRepository;
             _allCodeRepository = allCodeRepository;
             _webHostEnvironment = webHostEnvironment;
             _hubContext = hubContext;
+            _plateAudioGuard = plateAudioGuard;
         }
         public IActionResult Index()
         {
@@ -100,11 +106,11 @@ namespace WEB.CMS.Controllers
             // Từ B2: truyền biển số xe → bind sẵn + khóa không cho sửa
             var prefill = (vehicleNumber ?? "").Trim();
             ViewBag.PrefillPlate = prefill;
+            // B2 bind sẵn biển số và khóa. Trang /Inspection/Index cho sửa biển khi cập nhật.
             ViewBag.LockPlate = !string.IsNullOrEmpty(prefill);
             if (id > 0)
             {
                 ViewBag.Id = id;
-                ViewBag.LockPlate = true; // Edit luôn khóa biển số
                 var detail = await _inspectionRepository.GetDetailInspectionById(id);
                 return PartialView(detail);
             }
@@ -163,14 +169,81 @@ namespace WEB.CMS.Controllers
                 }
                 else
                 {
+                    if (model == null || model.Id <= 0)
+                    {
+                        return Ok(new
+                        {
+                            status = (int)ResponseType.FAILED,
+                            msg = "Không tìm thấy hồ sơ đăng kiểm"
+                        });
+                    }
+                    if (string.IsNullOrWhiteSpace(model.VehicleNumber))
+                    {
+                        return Ok(new
+                        {
+                            status = (int)ResponseType.FAILED,
+                            msg = "Vui lòng nhập biển số xe"
+                        });
+                    }
+
+                    var current = await _inspectionRepository.GetDetailInspectionById(model.Id);
+                    if (current == null)
+                    {
+                        return Ok(new
+                        {
+                            status = (int)ResponseType.FAILED,
+                            msg = "Không tìm thấy hồ sơ đăng kiểm"
+                        });
+                    }
+
+                    var oldPlate = InspectionRepositoryNormalize(current.VehicleNumber);
+                    var newPlate = InspectionRepositoryNormalize(model.VehicleNumber);
+                    model.VehicleNumber = newPlate;
+                    var plateChanged = InspectionPlateRules.PlatesDiffer(oldPlate, newPlate);
+                    List<Entities.ViewModels.Car.OpenVehiclePlateModel> openVehicles = null;
+
+                    if (plateChanged)
+                    {
+                        if (await _inspectionRepository.ExistsOtherPlateAsync(newPlate, model.Id))
+                        {
+                            return Ok(new
+                            {
+                                status = (int)ResponseType.FAILED,
+                                msg = "Biển số xe đã tồn tại, Vui lòng kiểm tra lại"
+                            });
+                        }
+
+                        openVehicles = await _vehicleInspectionRepository.GetOpenVehiclesByPlateAsync(oldPlate);
+                        var occupyingNew = await _vehicleInspectionRepository.GetOpenVehiclesByPlateAsync(newPlate);
+                        if (occupyingNew != null && occupyingNew.Count > 0)
+                        {
+                            return Ok(new
+                            {
+                                status = (int)ResponseType.FAILED,
+                                msg = "Biển số mới đang có xe chưa cân ra, Vui lòng kiểm tra lại"
+                            });
+                        }
+                    }
+
                     var update = await _inspectionRepository.UpdateInspection(model);
                     if (update > 0)
                     {
+                        var msg = "Cập nhật thành công";
+                        var audioQueued = false;
+                        if (plateChanged && openVehicles != null && openVehicles.Count > 0)
+                        {
+                            var regen = await SyncOpenVehiclesAndRegenAudioAsync(openVehicles, oldPlate, newPlate);
+                            msg = regen.Message;
+                            audioQueued = regen.Queued;
+                        }
+
                         await BroadcastInspectionUpdatedAsync(model);
                         return Ok(new
                         {
                             status = (int)ResponseType.SUCCESS,
-                            msg = "Cập nhật thành công"
+                            msg,
+                            plateChanged,
+                            audioQueued
                         });
                     }
                     else
@@ -334,6 +407,60 @@ namespace WEB.CMS.Controllers
         private static string InspectionRepositoryNormalize(string value)
         {
             return Repositories.Repositories.InspectionRepository.NormalizePlate(value);
+        }
+
+        private int? GetCurrentUserId()
+        {
+            var claim = HttpContext?.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (int.TryParse(claim, out var uid)) return uid;
+            return null;
+        }
+
+        /// <summary>
+        /// Đổi biển các xe chưa cân ra, clear audio cũ rồi đẩy queue TTS gọi cân + gọi máng.
+        /// </summary>
+        private async Task<(string Message, bool Queued)> SyncOpenVehiclesAndRegenAudioAsync(
+            List<Entities.ViewModels.Car.OpenVehiclePlateModel> vehicles,
+            string oldPlate,
+            string newPlate)
+        {
+            var actor = PlateAudioGuardService.FromHttp(HttpContext);
+            var userId = GetCurrentUserId();
+            var queuedAll = true;
+            var updated = 0;
+
+            foreach (var vehicle in vehicles)
+            {
+                if (vehicle == null || vehicle.Id <= 0) continue;
+                var saved = await _vehicleInspectionRepository.UpdateCar(new Entities.ViewModels.Car.VehicleInspectionUpdateModel
+                {
+                    Id = vehicle.Id,
+                    VehicleNumber = newPlate,
+                    UpdatedBy = userId
+                });
+                if (saved <= 0)
+                {
+                    queuedAll = false;
+                    continue;
+                }
+
+                updated++;
+                var regen = await _plateAudioGuard.OnPlateChangedAsync(
+                    vehicle.Id,
+                    oldPlate,
+                    newPlate,
+                    vehicle.AudioPath,
+                    vehicle.AudioPathMang,
+                    actor,
+                    PlateAudioGuardService.SourceInspectionEdit);
+                if (!regen.Ok) queuedAll = false;
+            }
+
+            if (updated == 0)
+                return ("Cập nhật đăng kiểm thành công — chưa đổi được biển xe đang trong nhà máy", false);
+            if (queuedAll)
+                return ("Cập nhật thành công — đang gen lại audio gọi cân + gọi máng", true);
+            return ("Cập nhật thành công — chưa đẩy được queue audio, thử gen lại sau", false);
         }
 
         private static System.Collections.Generic.List<string> ParseRecentPlates(string raw)

@@ -103,6 +103,31 @@ namespace XTECH_FRONTEND.Services
             return 0;
         }
 
+        public async Task<RegistrationRecord?> GetLatestByPlateAsync(string plateNumber, int? queueNumber = null)
+        {
+            try
+            {
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+                IMongoDatabase db = _client.GetDatabase(_configuration["MongoServer:catalog_log"]);
+                var collection = db.GetCollection<RegistrationRecord>(_configuration["MongoServer:Data_Car"]);
+                var plate = (plateNumber ?? string.Empty).Trim().ToUpperInvariant();
+                var normalized = Services.Registration.RedisQueueNumberAllocator.NormalizePlate(plate);
+                var filter = Builders<RegistrationRecord>.Filter.In(n => n.PlateNumber, new[] { plate, normalized }.Distinct());
+                if (queueNumber.HasValue && queueNumber.Value > 0)
+                    filter &= Builders<RegistrationRecord>.Filter.Eq(n => n.QueueNumber, queueNumber.Value);
+
+                return await collection.Find(filter)
+                    .Sort(Builders<RegistrationRecord>.Sort.Descending(n => n.RegistrationTime))
+                    .Limit(1)
+                    .FirstOrDefaultAsync(cts.Token);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "GetLatestByPlate Mongo lỗi biển {Plate}", plateNumber);
+                return null;
+            }
+        }
+
         public List<RegistrationRecordMongo> GetList()
         {
             var list = new List<RegistrationRecordMongo>();

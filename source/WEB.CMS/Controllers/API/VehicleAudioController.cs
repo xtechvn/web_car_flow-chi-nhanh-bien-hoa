@@ -35,7 +35,7 @@ namespace WEB.CMS.Controllers.API
 
         /// <summary>
         /// form-data: booking_id, file, audio_type (1 scale / 2 trough; mặc định 1),
-        /// location_type (0/1 Hà Nam, 2 Long An, 3 Bình Định, 4 Bình Dương, 5 Biên Hòa; mặc định 5).
+        /// location_type (form/query hoặc RegistrationConsumer:LocationType trong appsettings).
         /// </summary>
         [HttpPost("upload-audio")]
         public async Task<IActionResult> UploadAudio(
@@ -55,8 +55,8 @@ namespace WEB.CMS.Controllers.API
 
             try
             {
-                // CMS Biên Hòa: mặc định location_type=5. n8n nên gửi kèm location_type=5.
-                int locationType = ResolveLocationType(defaultValue: 5);
+                // Ưu tiên form/query; không có thì RegistrationConsumer:LocationType (appsettings).
+                int locationType = ResolveLocationType();
                 var connectionString = BranchConnectionResolver.GetConnectionString(_configuration, locationType);
                 await using var db = new EntityDataContext(connectionString);
 
@@ -209,7 +209,7 @@ namespace WEB.CMS.Controllers.API
         {
             try
             {
-                int locationType = ResolveLocationType(defaultValue: 5);
+                int locationType = ResolveLocationType();
                 var connectionString = BranchConnectionResolver.GetConnectionString(_configuration, locationType);
                 await using var db = new EntityDataContext(connectionString);
 
@@ -269,6 +269,7 @@ namespace WEB.CMS.Controllers.API
 
         private static string LocationCode(int locationType) => locationType switch
         {
+            0 or 1 => "Ha_Nam",
             2 => "Long_An",
             3 => "Binh_Dinh",
             4 => "Binh_Duong",
@@ -278,17 +279,18 @@ namespace WEB.CMS.Controllers.API
 
         private static string LocationName(int locationType) => locationType switch
         {
+            0 or 1 => "Hà Nam (location_type=1)",
             2 => "Long An (location_type=2)",
             3 => "Bình Định (location_type=3)",
             4 => "Bình Dương (location_type=4)",
             5 => "Biên Hòa (location_type=5)",
-            _ => "Hà Nam (location_type=1)"
+            _ => $"Chi nhánh location_type={locationType}"
         };
 
         private async Task<List<string>> FindBookingOnOtherLocations(int bookingId, int currentLocationType)
         {
             var found = new List<string>();
-            foreach (var loc in new[] { 1, 2, 3, 4, 5 })
+            foreach (var loc in BranchConnectionResolver.KnownLocationTypes(_configuration))
             {
                 if (loc == currentLocationType) continue;
                 try
@@ -305,27 +307,25 @@ namespace WEB.CMS.Controllers.API
         }
 
         /// <summary>
-        /// Ưu tiên form/query location_type; không có thì config RegistrationConsumer:LocationType;
-        /// CMS Biên Hòa mặc định 5.
+        /// Ưu tiên form/query location_type; không có thì RegistrationConsumer:LocationType (appsettings).
         /// </summary>
-        private int ResolveLocationType(int defaultValue = 5)
+        private int ResolveLocationType()
         {
             foreach (var key in new[] { "LocationType", "locationType", "location_type" })
             {
                 if (Request.HasFormContentType
                     && Request.Form.TryGetValue(key, out var formVal)
-                    && int.TryParse(formVal, out var fromForm))
+                    && int.TryParse(formVal, out var fromForm)
+                    && fromForm > 0)
                     return fromForm;
 
                 if (Request.Query.TryGetValue(key, out var queryVal)
-                    && int.TryParse(queryVal, out var fromQuery))
+                    && int.TryParse(queryVal, out var fromQuery)
+                    && fromQuery > 0)
                     return fromQuery;
             }
 
-            if (int.TryParse(_configuration["RegistrationConsumer:LocationType"], out var fromConfig))
-                return fromConfig;
-
-            return defaultValue;
+            return BranchConnectionResolver.ResolveLocationType(_configuration);
         }
 
         private string ResolvePublicBaseUrl()

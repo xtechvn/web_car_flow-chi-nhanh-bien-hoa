@@ -1,0 +1,99 @@
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Báo cáo kết quả cân xe xuất hàng theo ngày";
+    ViewData["ShowFooter"] = true;
+    var today = DateTime.Today.ToString("yyyy-MM-dd");
+}
+<link rel="stylesheet" href="~/css/weigh-out-daily-report.css?v=4" asp-append-version="true" />
+<main class="main-section wor-page">
+    <div class="table-head wor-titlebar">
+        <a href="/SummaryReport" class="btn-back">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <path d="M19 12H5M5 12L12 19M5 12L12 5" stroke="#344054" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+        </a>
+        <h2 class="table-title">Báo cáo kết quả cân xe xuất hàng theo ngày</h2>
+        <div class="wor-clock">
+            <div id="worDay"></div>
+            <div id="worTime"></div>
+        </div>
+    </div>
+
+    <section class="wor-filters">
+        <label>Ngày từ
+            <input type="date" id="worFrom" value="@today" />
+        </label>
+        <label>Đến
+            <input type="date" id="worTo" value="@today" />
+        </label>
+        <label class="wor-plate">Biển số xe
+            <span class="wor-plate-box">
+                <input type="text" id="worPlate" placeholder="Nhập biển số xe..." autocomplete="off" />
+                <button type="button" id="worPlateClear" class="wor-plate-clear" title="Xóa" aria-label="Xóa biển số" hidden>×</button>
+                <button type="button" id="worSearch" title="Tìm" aria-label="Tìm">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle cx="11" cy="11" r="7" stroke="#344054" stroke-width="2"></circle>
+                        <path d="M20 20L16.5 16.5" stroke="#344054" stroke-width="2" stroke-linecap="round"></path>
+                    </svg>
+                </button>
+            </span>
+        </label>
+        <button type="button" class="wor-excel" id="worExport">Xuất Excel</button>
+    </section>
+
+    <section class="wor-kpis">
+        <article class="wor-kpi wor-kpi--reg">
+            <div class="wor-kpi__label">Tổng xe đăng ký</div>
+            <div class="wor-kpi__value" id="kpiReg">0</div>
+        </article>
+        <article class="wor-kpi wor-kpi--done">
+            <div class="wor-kpi__label">Tổng xe hoàn thành</div>
+            <div class="wor-kpi__value" id="kpiDone">0</div>
+        </article>
+        <article class="wor-kpi wor-kpi--obd">
+            <div class="wor-kpi__label">Tổng OBD trong ngày</div>
+            <div class="wor-kpi__value" id="kpiObd">0</div>
+        </article>
+        <article class="wor-kpi wor-kpi--net">
+            <div class="wor-kpi__label">Tổng Net Weight</div>
+            <div class="wor-kpi__value"><span id="kpiNet">0</span> <small>kg</small></div>
+        </article>
+    </section>
+
+    <div class="wor-table-wrap">
+        <table class="wor-table" id="worTable">
+            <thead id="worHead"></thead>
+            <tbody id="worBody">
+                <tr><td class="wor-empty">Đang tải...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="wor-pager">
+        <label>Số dòng
+            <select id="worPageSize">
+                <option value="50" selected>50</option>
+                <option value="100">100</option>
+            </select>
+        </label>
+        <button type="button" id="worPrev">Trước</button>
+        <span id="worPageInfo">Trang 1/1</span>
+        <button type="button" id="worNext">Sau</button>
+    </div>
+
+    <div class="wor-notes">
+        <strong>Ghi chú dữ liệu:</strong>
+        Tên đại lý: lấy theo OBD ·
+        Giờ đăng tải: thời gian đăng ký online ·
+        Giờ cân vào: thời gian hoàn thành Bước 3 ·
+        Giờ cân ra: thời gian hoàn thành Bước 6 ·
+        Vào máng: thời gian hoàn thành Bước 4 ·
+        Ra máng: thời gian hoàn thành Bước 5 ·
+        Net cân vào / Net cân ra / CL cho phép / Duyệt cân / Chênh lệch bì: theo Bước 6 ·
+        TL trên PXH (Net Weight): tổng Net Weight các OBD gắn trên xe ·
+        Tổng OBD trong ngày: số OBD gắn trên các xe của báo cáo, theo bộ lọc ngày và biển số.
+    </div>
+</main>
+@section Scripts {
+    <script src="~/modules/weigh-out-daily-report.js?v=3" asp-append-version="true"></script>
+}

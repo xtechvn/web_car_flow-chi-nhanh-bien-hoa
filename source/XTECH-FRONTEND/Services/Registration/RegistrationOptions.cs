@@ -7,11 +7,11 @@ namespace XTECH_FRONTEND.Services.Registration
     {
         public const string SectionName = "Registration";
 
-        /// <summary>Mã site, dùng làm tiền tố cho mọi key Redis. VD: BINH_DUONG.</summary>
-        public string Site { get; set; } = "BINH_DUONG";
+        /// <summary>Mã site — cấu hình Registration:Site trong appsettings.</summary>
+        public string Site { get; set; } = string.Empty;
 
-        /// <summary>LocationType gửi kèm message để consumer phân biệt nhà máy.</summary>
-        public int LocationType { get; set; } = 4;
+        /// <summary>LocationType — cấu hình Registration:LocationType trong appsettings.</summary>
+        public int LocationType { get; set; }
 
         /// <summary>Số phút khóa không cho cùng 1 biển số đăng ký lại.</summary>
         public int LockMinutes { get; set; } = 15;

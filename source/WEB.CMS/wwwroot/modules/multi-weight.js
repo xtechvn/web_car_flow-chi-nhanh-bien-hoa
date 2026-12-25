@@ -145,6 +145,45 @@ var _multiWeight = {
         return html;
     },
 
+    canonicalOutKg: function (item) {
+        var lines = _multiWeight.linesFromItem(item, _multiWeight.KIND_OUT);
+        var canonical = null;
+        var rawSum = 0;
+        for (var i = 0; i < lines.length; i++) {
+            var w = Number(lines[i].weight) || 0;
+            if (w <= 0) continue;
+            if (canonical == null) {
+                canonical = w;
+                rawSum = w;
+                continue;
+            }
+            if (w === canonical || w === rawSum) {
+                rawSum += w;
+                continue;
+            }
+            canonical = w;
+            rawSum += w;
+        }
+        if (canonical != null && canonical > 0) return canonical;
+        var parent = Number(item.vehicleWeightOut != null ? item.vehicleWeightOut : item.VehicleWeightOut) || 0;
+        return parent > 0 ? parent : null;
+    },
+
+    singleOutLines: function (item, weightOut) {
+        var lines = _multiWeight.linesFromItem(item, _multiWeight.KIND_OUT);
+        var kg = weightOut > 0 ? weightOut : _multiWeight.canonicalOutKg(item);
+        if (!kg) return [];
+        var keeper = null;
+        for (var i = lines.length - 1; i >= 0; i--) {
+            if (Number(lines[i].weight) === Number(kg)) {
+                keeper = lines[i];
+                break;
+            }
+        }
+        if (!keeper && lines.length) keeper = lines[0];
+        return [{ id: keeper ? keeper.id : 0, weight: kg }];
+    },
+
     linesFromItem: function (item, kind) {
         var list = item.multiWeightList || item.MultiWeightList || [];
         var out = [];
@@ -153,10 +192,14 @@ var _multiWeight = {
             if (Number(k) !== Number(kind)) continue;
             out.push({
                 id: list[i].id != null ? list[i].id : list[i].Id,
+                lineNo: list[i].lineNo != null ? list[i].lineNo : (list[i].LineNo || 0),
                 weight: list[i].weight != null ? list[i].weight : list[i].Weight
             });
         }
-        out.sort(function (a, b) { return (a.id || 0) - (b.id || 0); });
+        out.sort(function (a, b) {
+            var lineDiff = (a.lineNo || 0) - (b.lineNo || 0);
+            return lineDiff !== 0 ? lineDiff : (a.id || 0) - (b.id || 0);
+        });
         return out;
     },
 
@@ -187,8 +230,10 @@ var _multiWeight = {
             var lineId = parseInt($row.attr('data-line-id') || '0', 10);
             var original = $input.attr('data-original') || '';
             var current = $input.val() || '';
-            if (current === original) return;
             var weight = _multiWeight.parseNum(current);
+            var originalWeight = _multiWeight.parseNum(original);
+            if (weight == null && originalWeight == null) return;
+            if (weight != null && originalWeight != null && weight === originalWeight) return;
             if (weight == null) weight = 0;
             var vehicleId = parseInt($panel.attr('data-vehicle-id'), 10);
             var kind = parseInt($panel.attr('data-kind'), 10);

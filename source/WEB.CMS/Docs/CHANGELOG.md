@@ -4,6 +4,250 @@ Mỗi lần thay đổi code phải thêm một mục mới ở đầu file: ng�
 
 ---
 
+## 2026-12-24 – B2: chọn được chữ biển số và mã khách hàng
+
+**Mục đích:** Sau khi thêm click copy, cột Biển số xe và Mã số khách hàng không bôi đen được, và rê chuột vào chữ hiện hình bàn tay.
+
+**Sửa:** Chữ hai cột chọn được, cursor dạng text. Click vẫn copy khi chưa bôi đen. Kéo chọn chữ không bị kéo bảng. JS `?v=53`, CSS `?v=39`.
+
+**Vận hành:** Restart / publish CMS. Không đổi SP.
+
+---
+
+## 2026-12-24 – B2: click copy biển số và mã khách hàng
+
+**Mục đích:** Trên `/Car/ProcessingIsLoading`, cột Biển số xe và Mã số khách hàng chưa copy nhanh được khi click.
+
+**Sửa:** Click vào biển số hoặc mã khách hàng thì copy nội dung. Tooltip `Click to copy`. Áp dụng bảng Chưa xử lý và Đã xử lý. Bấm icon sửa vẫn mở form, không copy. JS `?v=52`, CSS `?v=38`.
+
+**Vận hành:** Restart / publish CMS. Không đổi SP.
+
+---
+
+## 2026-12-24 – RegisteredVehicle: giờ đăng ký hiện thêm giây
+
+**Mục đích:** `/Car/RegisteredVehicle` chỉ hiện `HH:mm`, không phân biệt được xe đăng ký đúng cut-off hay sau cut-off vài giây.
+
+**Sửa:** Cột giờ đăng ký hiện `HH:mm:ss`. Dòng realtime cũng lấy giây từ `registrationTime`. Cột giờ rộng hơn để không cắt chữ. JS `?v=31`, CSS `?v=37`.
+
+**Vận hành:** Restart / publish CMS. Không đổi SP.
+
+---
+
+## 2026-12-24 – WeighedInput: cột Tải trọng xe và CS nội bộ
+
+**Mục đích:** B4 `/Car/WeighedInput` chưa hiện tải trọng xe giữa Name và Net Weight, và chưa có cột CS nội bộ giữa Phân loại hàng bao / xá và Ghi chú. CS nội bộ đã nhập ở B2 cần hiện lại, sửa được và lưu database.
+
+**Sửa:** `ListWeighedInput.cshtml` thêm cột **Tải trọng xe** (K đăng kiểm, chỉ đọc) và cột **CS nội bộ** (textarea, cả bảng Chưa xử lý và Đã xử lý). Rời ô thì lưu bằng `UpdateStatus` type 15, cùng `VehicleInspection.CSInternalNotes` với B2. Xóa hết nội dung rồi rời ô thì lưu thành trống. SignalR `CSInternalNoteUpdated` cập nhật ô trên B4. CSS bảng 13 cột, JS `?v=67`, CSS `?v=36`.
+
+**Vận hành:** Restart / publish CMS. Không đổi SP. DB Biên Hòa đã có `CSInternalNotes` trên `SP_GetListVehicleWeighedInput` và `sp_UpdateVehicleInspection`.
+
+---
+
+## 2026-12-23 – WeighOutDailyReport: 4 flash card trên một hàng
+
+**Mục đích:** Trên `/SummaryReport/WeighOutDailyReport`, 4 chỉ số Tổng xe đăng ký, Tổng xe hoàn thành, Tổng OBD trong ngày và Tổng Net Weight bị xuống hàng.
+
+**Sửa:** Lưới flash card giữ 4 cột trên một hàng từ khoảng 760px trở lên. Khung hẹp hơn xếp 2 cột để số Net Weight không bị cắt. CSS gắn `?v=4`.
+
+**Vận hành:** Publish lại CSS/view CMS. Không đổi SP.
+
+---
+
+## 2026-12-23 – Inspection/Index: sửa biển số và gen lại AUDIO
+
+**Mục đích:** Trên `/Inspection/Index`, lightbox **Cập nhật đăng kiểm** khóa ô Biển số xe nên không sửa được. Đổi biển trước đây cũng không gen lại audio gọi cân / gọi máng.
+
+**Nguyên nhân:** Form edit luôn khóa biển. Bảng `Inspection` không lưu `AudioPath`; audio nằm trên `VehicleInspection`. `Inspection/SetUp` chỉ cập nhật hồ sơ đăng kiểm.
+
+**Sửa:** Mở ô biển khi sửa từ trang danh sách đăng kiểm. B2 vẫn khóa biển vì bind từ xe đang xử lý. Khi biển đổi: chặn trùng hồ sơ đăng kiểm và biển đang có xe chưa cân ra; cập nhật biển các xe chưa cân ra; clear `AudioPath`/`AudioPathMang` rồi đẩy queue TTS giống luồng sửa biển trên màn hình xe. Xe đã cân ra giữ biển lịch sử.
+
+**File:** `InspectionController`, `AddOrUpdate.cshtml`, `inspection.js`, `InspectionPlateRules`, DAL/Repository đăng kiểm và xe, `PlateAudioGuardService`.
+
+**Vận hành:** Restart / publish CMS. Không đổi SP. Sau khi đổi biển, chờ vài giây để audio mới sẵn sàng trước khi gọi loa.
+
+---
+
+## 2026-12-22 – CarCallList: xóa hết ghi chú
+
+**Mục đích:** Trên `/ListCar/CarCallList` sửa được ghi chú nhưng xóa hết nội dung cũ rồi lưu thì ghi chú cũ vẫn còn.
+
+**Nguyên nhân:** Ô ghi chú gửi chuỗi rỗng. ASP.NET bind thành `null`. `sp_UpdateVehicleInspection` dùng `Note=ISNULL(@Note, Note)` nên `null` giữ nguyên ghi chú cũ. API vẫn báo cập nhật thành công.
+
+**Sửa:** `CarController.UpdateStatus` type 13 lấy đúng giá trị form, kể cả chuỗi rỗng, rồi mới lưu.
+
+**Vận hành:** Restart / publish CMS. Không đổi SP.
+
+---
+
+## 2026-12-22 – WeighOutDailyReport: lọc ngày và ô biển số
+
+**Mục đích:** Bấm icon lịch trên `/SummaryReport/WeighOutDailyReport` làm tải lại báo cáo dù chưa chọn ngày. Ngày từ lớn hơn Đến chưa được chỉnh. Ô biển số chưa có nút xóa và kính lúp nhỏ.
+
+**Sửa:** JS chỉ tải lại khi đổi ngày. Ngày từ lớn hơn Đến thì Đến = Ngày từ. Ô biển số hiện nút xóa khi đã nhập; kính lúp to hơn. CSS/JS/view `?v=3`.
+
+**Vận hành:** Restart CMS để nhận view. Không đổi SP.
+
+---
+
+## 2026-12-22 – WeighOutDailyReport: flash card Tổng OBD trong ngày
+
+**Mục đích:** `/SummaryReport/WeighOutDailyReport` chưa hiện tổng số OBD của ngày trên các flash card.
+
+**Sửa:** KPI `TotalObd` đếm OBD đã gắn trên các xe của báo cáo (mọi xe trong bộ lọc ngày/biển số). View, JS và CSS thêm flash card **Tổng OBD trong ngày**. CSS/JS gắn `?v=2` để trình duyệt lấy bản mới. Test `WeighOutDailyReportTests`.
+
+**Vận hành:** Restart CMS. Không đổi SP.
+
+---
+
+## 2026-12-22 – Excel báo cáo: logo base64, TimeProductDelivery bỏ dòng trống
+
+**Mục đích:** File Excel `/SummaryReport/TimeProductDelivery` chưa có header chuẩn (logo, tên báo cáo, ngày giờ xuất), mỗi xe bị cách 1 dòng. `logo-excel.png` chưa nằm trong git nên publish Production mất logo.
+
+**Sửa:** `CmsExcelReportBanner` nhúng logo PNG dạng base64 (`CmsExcelLogoData`) và chèn ảnh từ bộ nhớ, không phụ thuộc file trên đĩa. `ExportTimeProductDelivery` dùng cùng banner xanh, bỏ dòng trắng giữa các xe. Áp dụng luôn cho Excel DetailSummaryReport và WeighOutDailyReport.
+
+**Vận hành:** Publish lại CMS (DLL Repositories). Không đổi SP.
+
+---
+
+## 2026-12-22 – TimeProductDelivery: pin header, mở rộng bảng, style báo cáo
+
+**Mục đích:** `/SummaryReport/TimeProductDelivery` bảng thấp (310px), header không dính, layout lệch các báo cáo CMS khác.
+
+**Sửa:** `TimeProductDelivery.cshtml`, `GetlistTimeProductDelivery.cshtml`, `timeproductdelivery.js`, `wwwroot/css/time-product-delivery.css`. Pin 2 hàng thead khi cuộn; khung bảng cao theo viewport; filter/nút Excel/màu nhóm cột giống DetailSummaryReport. Xuất Excel theo khoảng ngày đang xem. Khoảng «Tuần trước» lấy đúng thứ Hai–Chủ nhật.
+
+**Vận hành:** Restart CMS để nhận view/JS/CSS. Không đổi SP.
+
+---
+
+## 2026-12-22 – WeighOutDailyReport: OBD thiếu / không cập nhật sau import
+
+**Mục đích:** Xe đã xong B6 (vd. `86C08222`) trên `/SummaryReport/WeighOutDailyReport` thiếu đại lý, TL PXH, CL/duyệt/chênh lệch. Sửa hoặc import lại OBD cũng không đổi số trên báo cáo.
+
+**Nguyên nhân:** Báo cáo join đúng `ObdId` đã gắn. Import OBD tạo version/`ObdId` mới cùng Delivery; xe vẫn giữ `ObdId` cũ (Net = 0 hoặc một dòng). B6 lấy theo Delivery + version mới nhất nên đủ số.
+
+**Sửa:** `DAL/VehicleInspectionDAL.GetObdByVehicleIdsHistorical` — theo Delivery, ưu tiên ngày nghiệp vụ hiện tại + Version mới nhất, không có thì LoadingDate/Version mới nhất của Delivery; `SUM` mọi dòng. Bù giờ ra máng từ `TroughWeight` khi phiếu xe trống. `VehicleInspectionRepository` gắn trough history. Test `WeighOutDailyReportTests`.
+
+**Vận hành:** Restart / publish CMS. Không cần chạy SP. Làm mới trang báo cáo sau import OBD.
+
+---
+
+## 2026-12-21 – B6: chọn lại Blank ở Đã xử lý phải hiện lại xe trên Danh sách xe đã cân ra
+
+**Mục đích:** Trên `/ListCar/ListVehicles`, đổi tình trạng ở **Đã xử lý** về Blank làm dòng biến mất. Phải F5 mới thấy xe trở lại **Danh sách xe đã cân ra**.
+
+**Nguyên nhân:** UI xóa dòng khỏi cả hai bảng và chờ SignalR `ListVehicles` chèn lại. Không render lại bảng chờ xử lý sau khi lưu.
+
+**Sửa:** `wwwroot/modules/listVehicles.js` — sau khi Blank lưu thành công, gọi lại `ListVehiclesisLoading` cho danh sách chờ và danh sách đã xử lý. SignalR `ListVehicles` nếu không chèn được dòng thì cũng render lại danh sách chờ.
+
+**Vận hành:** Restart CMS để nhận JS. Không đổi SP. Net cân đầu ra giữ nguyên khi chỉ đổi trạng thái.
+
+---
+
+## 2026-12-21 – 6 bước: F5 sau cut-off không được mất ca đang chạy
+
+**Mục đích:** Sau 16:30, `/ListCar/ListVehicles` và các màn 6 bước bị trống khi refresh. Ca mới phải ở màn chờ đến 00:00. Ca đang chạy phải còn trên 6 bước đến hết ngày.
+
+**Nguyên nhân:** Mốc đầu cửa sổ lấy xe `RecordNumber = 1` mới nhất, kể cả xe số 1 của ca mới đăng ký sau cut-off. Mốc cuối vẫn là cut-off hôm nay nên `BETWEEN` ra rỗng. Fallback theo ngày lịch cũng chọn xe số 1 của ca mới.
+
+**Sửa SP:** `SP_GetListVehicleInspection`, `SP_GetListVehicleProcessingIsLoading`, `SP_GetListVehicleCallTheScale`, `SP_GetListVehicleWeighedInput`, `SP_GetListVehicleCarCallList`, `SP_GetListVehicleListVehicles`. Script `Scripts/bien_hoa/08_fix_list_prevdatetime_cutoff.sql`.  
+**Test:** `WEB.CMS.Tests/ListWindowCutoffTests.cs`.
+
+**Vận hành:** Chạy script trên `Cargill_Bien_Hoa` với `sqlcmd -f 65001`. Không cần restart CMS vì chỉ đổi SP. `SP_GetListRegisteredVehicle` giữ nguyên: ca mới vẫn nằm màn chờ sau cut-off.
+
+---
+
+## 2026-12-21 – B6 ListVehicles: Net cân đầu ra không cộng dồn khi đổi Blank / Đã cân ra
+
+**Mục đích:** `/ListCar/ListVehicles` cộng dồn “Net cân đầu ra (kg)” mỗi lần Blank rồi xác nhận Đã cân ra. Đổi trạng thái chỉ được đổi status, không đổi số user đã nhập.
+
+**Nguyên nhân:** Kind 1 bị insert thêm dòng; SignalR B6 không gửi `MultiWeightList` nên UI mất `data-line-id`; lần blur sau insert lại số đang hiện; `VehicleWeightOut` = SUM các dòng Kind 1.
+
+**Sửa:** `CarController.UpdateStatus` (case 7), `ChatbotVehicleWriteService`, `GetDetailtVehicleInspection`, `CartoFactoryModel`, `MapReportRow`, `ListVehiclesisLoading.cshtml`, `listVehicles.js`, `multi-weight.js`.  
+**Thêm:** `Utilities/WeighOutNetRules.cs`, `WEB.CMS.Tests/WeighOutNetRulesTests.cs`.  
+**SP:** `Scripts/vehicle_multi_weight.sql` — Kind 1 update dòng đã có, `VehicleWeightOut` = số vừa lưu.  
+**Dữ liệu:** `Scripts/bien_hoa/07_repair_weigh_out_kind1.sql` gộp dòng Kind 1 trùng và ghi lại `VehicleWeightOut`.
+
+**Vận hành:** Chạy SP + script sửa dữ liệu trên `Cargill_Bien_Hoa` với `sqlcmd -f 65001`. Restart CMS. Kind 2 (Repete) và Kind 3 (xe tải) vẫn nhiều dòng và cộng tổng.
+
+---
+
+## 2026-12-21 – WeighOutDailyReport: pin header/cột, header Excel
+
+**Mục đích:** Pin 2 hàng header + 4 cột đầu; xuất Excel có logo, tên báo cáo, ngày giờ xuất giống DetailSummaryReport.
+
+**Sửa:** `WeighOutDailyReport.cshtml` (css/js cache), `weigh-out-daily-report.css`, `weigh-out-daily-report.js`, `ExportWeighOutDailyReport`, `SummaryReportController.ExportWeighOutDailyReport`.
+
+**Vận hành:** Restart CMS. Pin UI: STT, Ngày đăng tải, Biển số xe, Tên đại lý. Excel dùng `CmsExcelReportBanner` và `logo-excel.png`.
+
+---
+
+## 2026-12-21 – DetailSummaryReport: pin cột, auto height, header Excel
+
+**Mục đích:** Pin 4 cột trái + thead; bỏ khoảng trắng thừa dưới bảng; Excel có logo, tên báo cáo, ngày giờ xuất.
+
+**Sửa:** `DailyStatistics.cshtml`, `detail-summary-report.css`, `detailsummaryreport.js`, `ExportSummaryReport`, `SummaryReportController.ExportExcel`.  
+**Thêm:** `Repositories/CmsExcelReportBanner.cs` (header Excel dùng chung), `wwwroot/images/graphics/logo-excel.png` (logo Cargill nền trắng, lấy từ bộ logo dự án).
+
+**Vận hành:** Restart CMS. File Excel khác có thể gọi `CmsExcelReportBanner.Write`. Logo header web là bản trắng trên nền tối nên Excel dùng bản logo đen/xanh trên nền trắng. Tên báo cáo căn giữa vùng cột mở file để không bị đẩy sang phải khi sheet nhiều cột.
+
+---
+
+## 2026-12-21 – /SummaryReport/DetailSummaryReport: giao diện, giờ máng, Excel, xe nâng
+
+**Mục đích:** Trang chi tiết báo cáo hẹp/xấu (bảng cao 310px), giờ vào/ra máng sai khi xe ngắt máng hoặc `VehicleTroughTimeComeIn` bị ghi đè, Excel xen dòng trắng, thiếu kiểm đếm/xe nâng Bước 5.
+
+**Sửa:** `Views/SummaryReport/DetailSummaryReport.cshtml`, `DailyStatistics.cshtml`, `wwwroot/css/detail-summary-report.css`, `wwwroot/modules/detailsummaryreport.js`, `ExportSummaryReport` (bỏ dòng trắng sau mỗi xe, thêm cột Kiểm đếm/Xe nâng), `TotalVehicleInspection` (máng 1–2).  
+**SP:** `SP_GetListVehicleInspectionSynthetic` — giờ máng = MIN/MAX `TroughWeight.StartDate/EndDate`; trả `CheckerName`, `ForkliftName`. Script `Scripts/bien_hoa/06_fix_detail_summary_list_sp.sql`.
+
+**Vận hành:** Chạy script trên `Cargill_Bien_Hoa` với `sqlcmd -f 65001`. Restart CMS để xuất Excel dùng code mới. Không đổi luồng cân/gọi xe.
+
+---
+
+## 2026-12-21 – /SummaryReport: sửa SP cửa sổ ca + khối lượng
+
+**Mục đích:** Báo cáo Biên Hòa ra 0 dù SQL có xe. SP lấy `RecordNumber=1` + `@ToDate=TIME_RESET` tạo cửa sổ rỗng; kg máng đang 0.
+
+**Sửa SP (chỉ báo cáo):** `SP_CountTotalVehicleInspectionSynthetic`, `SP_GetListVehicleInspectionSynthetic`, `SP_GetTotalWeightByHour`, `SP_GetTotalWeightByWeightGroup`, `SP_GetTotalWeightByTroughType` — script `Scripts/bien_hoa/05_fix_summary_report_sps.sql`.  
+**Sửa CMS:** `GetTotalWeightByHour` dùng ngày đang chọn, không luôn lấy hôm nay.
+
+**Vận hành:** Chạy script trên `Cargill_Bien_Hoa` với `sqlcmd -f 65001` (tránh lỗi font `Nhóm`/`Máng`). Không đổi SP đăng ký/cân/gọi xe. Chatbot `/api/chatbot/stats/summary` dùng chung SP đếm nên số liệu ngày cũng đúng theo.
+
+---
+
+## 2026-12-16 – n8n Biên Hòa: queue riêng chưa có consumer
+
+**Mục đích:** FE `cargillbienhoa.vn` đã push `QUEUE_CAR_REGISTRATION_BIEN_HOA` (RabbitMQ có message, `consumers=0`). n8n đang chỉ listen `QUEUE_CAR_REGISTRATION_BINH_DUONG`.
+
+**Thêm:** `Docs/n8n-registration-consumer-bien-hoa.json` — trigger queue Biên Hòa → `POST https://be.cargillbienhoa.vn/api/registration-queue/receive`.  
+**Sửa:** FE `RabbitMqRegistrationPublisher` — bắt buộc `Queue:QueueRegistration` (không fallback nhầm Bình Dương).
+
+**Vận hành:** Import/activate workflow n8n Biên Hòa; 4 message đang `ready` sẽ được xử lý sau khi có consumer.
+
+---
+
+## 2026-12-16 – Chatbot SSO: chỉ hiện nút với account `cuonglv`
+
+**Mục đích:** Ẩn nút «Trợ lý Chatbot» với user khác; chặn `/chatbot/sso` nếu không phải `cuonglv`.
+
+**Sửa:** `Views/Shared/Components/TopBar/Default.cshtml`, `Controllers/ChatbotSsoController.cs`
+
+---
+
+## 2026-12-16 – location_type từ appsettings (không hardcode)
+
+**Mục đích:** `location_type` đọc từ `RegistrationConsumer:LocationType` — đổi chi nhánh chỉ sửa appsettings. Sửa lỗi n8n gửi `4` (Bình Dương) khi upload-audio Biên Hòa.
+
+**Sửa:**
+- `Common/BranchConnectionResolver.cs` — `ResolveLocationType()`, map ConnectionString theo config; `KnownLocationTypes`
+- `WorkQueueClient` / `VehicleAudioController` / `CarController` / `ListCarController` / `PlateAudioGuardService` — lấy LocationType từ config
+- FE `RegistrationOptions` — không default cứng; dùng `Registration:LocationType` trong appsettings
+
+**Config:** `RegistrationConsumer:LocationType=5` (CMS), `Registration:LocationType=5` (FE).  
+**Vận hành:** Redeploy `be.cargillbienhoa.vn`; đăng ký lại để queue TTS mang `location_type` mới.
+
+---
+
 ## 2026-12-13 – Chatbot Admin demo: full phones + full plates (unmask)
 
 **Mục đích:** Owner “mở hết”. List/by-plate/detail overlay SĐT đầy đủ từ `SP_Chatbot_VehiclePhonesBatch`. Driver 409 AMBIGUOUS trả `plates[]` và `maskedPlates[]` cùng biển đầy đủ. Cache `KeyPrefix` → `chatbot:binh_duong:v3`. SQL `14_alter_chatbot_open_unmask.sql` (chỉ object chatbot).

@@ -6,12 +6,14 @@ using StackExchange.Redis;
 using XTECH_FRONTEND.IRepositories;
 using XTECH_FRONTEND.Repositories;
 using XTECH_FRONTEND.Services;
+using XTECH_FRONTEND.Services.DriverProfile;
 using XTECH_FRONTEND.Services.Queue;
 using XTECH_FRONTEND.Services.Registration;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
+builder.Services.AddControllersWithViews();
 builder.Services.AddRazorPages();
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
         .AddCookie(options =>
@@ -41,6 +43,7 @@ builder.Services.AddSingleton<IMongoClient>(sp =>
     MongoConnectionFactory.CreateClient(sp.GetRequiredService<IConfiguration>()));
 builder.Services.AddSingleton<IMongoService, MongoService>();
 builder.Services.AddSingleton<VehicleActivityLogWriter>();
+builder.Services.AddSingleton<IDriverProfileService, DriverProfileService>();
 
 // Đăng ký xe: cấp số bằng Redis, đẩy dữ liệu vào RabbitMQ (không gọi API ngoài nữa)
 builder.Services.Configure<RegistrationOptions>(builder.Configuration.GetSection(RegistrationOptions.SectionName));
@@ -120,6 +123,7 @@ app.UseStaticFiles();
 app.UseRouting();
 
 app.UseAuthorization();
+app.MapControllers();
 app.MapRazorPages();
 app.UseAuthentication();
 app.Run();

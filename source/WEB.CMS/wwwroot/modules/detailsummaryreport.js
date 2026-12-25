@@ -12,13 +12,19 @@
             _detail_summary_report.refresh();
         }, 300);
     });
+    $('#btnSearch').on('click', function () {
+        _detail_summary_report.refresh();
+    });
+    $(window).on('resize', function () {
+        _detail_summary_report.pinColumns();
+        _detail_summary_report.fitTableHeight();
+    });
 });
-let revenuChartInstance = null;
 var _detail_summary_report = {
     _lastFrom: null,
     _lastTo: null,
     init: function () {
-        _detail_summary_report.applyRange(null, null);
+        _detail_summary_report.Seach();
     },
     buildModel: function (fromDate, toDate) {
         return {
@@ -40,6 +46,10 @@ var _detail_summary_report = {
     },
     Seach: function () {
         var text = $('#date_time_Car').val();
+        if (!text) {
+            _detail_summary_report.applyRange(null, null);
+            return;
+        }
         var parse_value = text.split(' ')[0].split('-');
         var datetime = parse_value[2] + '/' + parse_value[1] + '/' + parse_value[0];
         _detail_summary_report.applyRange(datetime, datetime);
@@ -51,11 +61,42 @@ var _detail_summary_report = {
             data: { SearchModel: model },
             success: function (result) {
                 $('#Grid-DailyStatistics').html(result);
+                _detail_summary_report.afterRender();
             },
             error: function (XMLHttpRequest, textStatus, errorThrown) {
                 console.log("Status: " + textStatus);
             }
         });
+    },
+    afterRender: function () {
+        _detail_summary_report.pinColumns();
+        _detail_summary_report.fitTableHeight();
+    },
+    pinColumns: function () {
+        var table = document.querySelector(".dsr-table");
+        if (!table) return;
+        var left = 0;
+        for (var col = 1; col <= 4; col++) {
+            var cells = table.querySelectorAll("tr > :nth-child(" + col + ")");
+            if (!cells.length) continue;
+            var width = Math.ceil(cells[0].getBoundingClientRect().width);
+            for (var i = 0; i < cells.length; i++) {
+                cells[i].classList.add("dsr-pin");
+                if (col === 4) cells[i].classList.add("dsr-pin-last");
+                cells[i].style.left = left + "px";
+            }
+            left += width;
+        }
+    },
+    fitTableHeight: function () {
+        var wrap = document.querySelector(".dsr-table-wrap");
+        if (!wrap) return;
+        var notes = document.querySelector(".dsr-notes");
+        var bottom = 10 + (notes ? notes.offsetHeight + 8 : 0);
+        var top = wrap.getBoundingClientRect().top;
+        var maxH = Math.max(180, Math.floor(window.innerHeight - top - bottom));
+        wrap.style.maxHeight = maxH + "px";
+        wrap.style.height = "auto";
     },
     getDateRangeBySelect: function () {
         const value = document.getElementById("Time").value;
@@ -128,8 +169,10 @@ var _detail_summary_report = {
                 } else {
                     _msgalert.error(result.message);
                 }
-                $('#icon-export').removeClass('fa-spinner fa-pulse');
-                $('#icon-export').addClass('fa-file-excel-o');
+            },
+            error: function () {
+                _global_function.RemoveLoading();
+                $('#btnExport').prop('disabled', false);
             }
         });
     },

@@ -21,6 +21,8 @@ namespace Repositories.IRepositories
         Task<string> GetAudioPathByVehicleNumber(string VehicleNumber);
         /// <summary>Reuse TTS theo biển: AudioPath (cân) + AudioPathMang (máng) từ bản ghi cũ mới nhất có link.</summary>
         Task<(string AudioPath, string AudioPathMang)> GetReuseAudioByVehicleNumber(string VehicleNumber);
+        /// <summary>Xe chưa cân ra có cùng biển — dùng khi đổi biển đăng kiểm và gen lại audio.</summary>
+        Task<List<OpenVehiclePlateModel>> GetOpenVehiclesByPlateAsync(string vehicleNumber);
         Task<List<CartoFactoryModel>> GetListVehicleInspectionSynthetic(DateTime? FromDate, DateTime? ToDate, int LoadType, string vehicleNumber = null);
         Task<TotalVehicleInspection> CountTotalVehicleInspectionSynthetic(DateTime? FromDate, DateTime? ToDate);
         Task<List<TotalWeightByHourModel>> GetTotalWeightByHour(DateTime? RegistrationTime);
@@ -43,8 +45,8 @@ namespace Repositories.IRepositories
         Task<int> UpdateDiffClassify(int id, int diffClassify);
         Task<int> UpdateNetWeightRepeatTruck(int id, decimal? netWeightRepeat, decimal? netWeightTruck, int? updatedBy);
         Task<string> ExportDeposit(CartoFactorySearchModel searchModel, string FilePath);
-        Task<string> ExportSummaryReport(List<CartoFactoryModel> data, string FilePath);
-        Task<string> ExportTimeProductDelivery(List<VehicleInspectionTimeProductDeliveryModel> data, string FilePath);
+        Task<string> ExportSummaryReport(List<CartoFactoryModel> data, string FilePath, string logoPath = null, string reportTitle = null);
+        Task<string> ExportTimeProductDelivery(List<VehicleInspectionTimeProductDeliveryModel> data, string FilePath, string logoPath = null, string reportTitle = null);
         Task<List<VehicleInspectionTimeProductDeliveryModel>> GetListVehicleInspectionTimeProductDelivery(DateTime? FromDate, DateTime? ToDate, int LoadType);
         Task<List<VehicleWeighInSkuModel>> GetWeighInSkuByVehicleIds(IEnumerable<int> vehicleIds);
         Task<VehicleWeighInSkuModel> InsertWeighInSku(int vehicleInspectionId, decimal weight, int? userId);
@@ -55,6 +57,8 @@ namespace Repositories.IRepositories
         Task<VehicleMultiWeightModel> InsertMultiWeight(int vehicleInspectionId, byte weightKind, decimal weight, int? userId);
         Task<(int result, int vehicleId, byte kind, decimal parentSum)> UpdateMultiWeight(long id, decimal weight, int? userId);
         Task<(int result, int vehicleId, byte kind, decimal parentSum)> DeleteMultiWeight(long id);
+        Task<WeighOutDailyReportResult> GetWeighOutDailyReport(WeighOutDailyReportSearchModel search);
+        Task<string> ExportWeighOutDailyReport(WeighOutDailyReportSearchModel search, string filePath, string logoPath = null, string reportTitle = null);
 
     }
 }

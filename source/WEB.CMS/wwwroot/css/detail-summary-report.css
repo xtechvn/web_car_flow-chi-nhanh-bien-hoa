@@ -1,0 +1,187 @@
+:root {
+    --dsr-green: #1b5e20;
+    --dsr-green-2: #2e7d32;
+    --dsr-line: #d7e3d4;
+    --dsr-text: #1f2933;
+}
+.dsr-page,
+.dsr-page * { box-sizing: border-box; }
+.dsr-page.main-section {
+    max-width: none;
+    width: 100%;
+    padding: 8px 12px 8px;
+    color: var(--dsr-text);
+}
+.dsr-titlebar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+}
+.dsr-titlebar .table-title { margin: 0; flex: 1; font-size: 20px; }
+.dsr-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    align-items: end;
+    background: #fff;
+    border: 1px solid var(--dsr-line);
+    border-radius: 12px;
+    padding: 10px 14px;
+}
+.dsr-filters label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #344054;
+}
+.dsr-filters input,
+.dsr-filters select {
+    height: 36px;
+    border: 1px solid #c5d1c2;
+    border-radius: 8px;
+    padding: 0 10px;
+    min-width: 140px;
+    background: #fff;
+}
+.dsr-plate-box { display: flex; }
+.dsr-plate-box input {
+    border-radius: 8px 0 0 8px;
+    min-width: 170px;
+}
+.dsr-plate-box button {
+    width: 40px;
+    border: 1px solid #c5d1c2;
+    border-left: 0;
+    border-radius: 0 8px 8px 0;
+    background: #fff;
+    cursor: pointer;
+}
+.dsr-excel {
+    margin-left: auto;
+    height: 36px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--dsr-green-2);
+    color: #fff;
+    font-weight: 700;
+    padding: 0 16px;
+    cursor: pointer;
+}
+.dsr-excel:disabled { opacity: .6; cursor: default; }
+.dsr-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(120px, 1fr));
+    gap: 8px;
+    margin-top: 8px;
+}
+.dsr-kpi {
+    border-radius: 10px;
+    padding: 6px 12px;
+    min-height: 52px;
+}
+.dsr-kpi__label { font-size: 12px; font-weight: 700; }
+.dsr-kpi__value { font-size: 20px; font-weight: 800; margin-top: 1px; }
+.dsr-kpi--reg { background: #e8f5e9; }
+.dsr-kpi--done { background: #e3f2fd; }
+.dsr-kpi--wait { background: #fff3e0; }
+.dsr-kpi--net { background: #fce4ec; }
+.dsr-summary {
+    margin-top: 8px;
+    background: #fff;
+    border: 1px solid var(--dsr-line);
+    border-radius: 10px;
+    overflow: auto;
+}
+.dsr-summary table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+}
+.dsr-summary th,
+.dsr-summary td {
+    border: 1px solid #e4ece2;
+    padding: 4px 6px;
+    text-align: center;
+    white-space: nowrap;
+}
+.dsr-summary th { background: #eef6ec; font-weight: 700; }
+.dsr-table-wrap {
+    margin-top: 8px;
+    background: #fff;
+    border: 1px solid var(--dsr-line);
+    border-radius: 12px;
+    overflow: auto;
+    height: auto;
+    max-height: calc(100vh - 248px);
+}
+.dsr-table {
+    border-collapse: separate;
+    border-spacing: 0;
+    width: max-content;
+    min-width: 100%;
+    font-size: 12px;
+}
+.dsr-table th,
+.dsr-table td {
+    border: 1px solid #e4ece2;
+    padding: 6px 7px;
+    text-align: center;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+.dsr-table thead th {
+    color: #16351a;
+    font-weight: 800;
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: #eef6ec;
+}
+.dsr-table .dsr-pin {
+    position: sticky;
+    z-index: 2;
+    background: #fff;
+}
+.dsr-table thead th.dsr-pin {
+    z-index: 5;
+    background: #d9e6f2;
+}
+.dsr-table tbody tr:nth-child(even) td.dsr-pin { background: #f8fbf7; }
+.dsr-table tbody tr:hover td.dsr-pin { background: #eef7ea; }
+.dsr-table .dsr-pin-last {
+    box-shadow: 2px 0 4px rgba(0, 0, 0, 0.08);
+}
+.dsr-table .g-info { background: #d9e6f2; }
+.dsr-table .g-time { background: #bbdefb; }
+.dsr-table .g-trough { background: #c8e6c9; }
+.dsr-table .g-staff { background: #fff59d; }
+.dsr-table .g-weight { background: #f8bbd0; }
+.dsr-table td.left { text-align: left; }
+.dsr-table .plate { color: #1565c0; font-weight: 700; }
+.dsr-table tbody tr:nth-child(even) td { background: #f8fbf7; }
+.dsr-table tbody tr:hover td { background: #eef7ea; }
+.dsr-step {
+    display: inline-block;
+    background: #2e7d32;
+    color: #fff;
+    border-radius: 999px;
+    padding: 1px 8px;
+    font-weight: 700;
+    font-size: 11px;
+}
+.dsr-empty { padding: 28px !important; color: #667; }
+.dsr-notes {
+    margin-top: 6px;
+    font-size: 11px;
+    color: #526056;
+    line-height: 1.45;
+}
+@media (max-width: 720px) {
+    .dsr-kpis { grid-template-columns: repeat(2, 1fr); }
+    .dsr-excel { margin-left: 0; }
+    .dsr-table-wrap { max-height: calc(100vh - 320px); }
+}

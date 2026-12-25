@@ -41,6 +41,7 @@ namespace WEB.CMS.Services
     public class PlateAudioGuardService
     {
         public const string SourceUpdateName = "UpdateName";
+        public const string SourceInspectionEdit = "InspectionEdit";
         public const string SourceRecheckScale = "RecheckScalePlay";
         public const string SourceRecheckTrough = "RecheckTroughPlay";
         public const string SourceRegenerateScale = "RegenerateScaleAudio";
@@ -236,7 +237,8 @@ namespace WEB.CMS.Services
             string newPlate,
             string oldAudioPath,
             string oldAudioPathMang,
-            PlateAudioActor actor)
+            PlateAudioActor actor,
+            string source = null)
         {
             var result = new PlateAudioEnsureResult
             {
@@ -261,7 +263,7 @@ namespace WEB.CMS.Services
                 VehicleInspectionId = vehicleInspectionId,
                 OldPlate = oldPlate,
                 NewPlate = newPlate,
-                Source = SourceUpdateName,
+                Source = string.IsNullOrWhiteSpace(source) ? SourceUpdateName : source,
                 OldAudioPath = oldAudioPath,
                 OldAudioPathMang = oldAudioPathMang,
                 ScaleMismatch = true,
@@ -336,7 +338,7 @@ namespace WEB.CMS.Services
                     Id = id,
                     Bookingid = id,
                     PlateNumber = plate,
-                    location_type = 4,
+                    location_type = _workQueueClient.ResolveLocationType(),
                     text_voice = "Mời biển số xe " + plate + " vào cân",
                     audio_more = needTrough
                         ? new List<AudioMoreItem>
@@ -482,7 +484,7 @@ VALUES
             try
             {
                 var src = row.Source ?? "";
-                var isPlateChange = src == SourceUpdateName
+                var isPlateChange = (src == SourceUpdateName || src == SourceInspectionEdit)
                     && !string.Equals(row.OldPlate, row.NewPlate, StringComparison.OrdinalIgnoreCase);
                 var isRegen = src == SourceRegenerateScale || src == SourceRegenerateTrough;
                 var isMismatch = row.ScaleMismatch || row.TroughMismatch;

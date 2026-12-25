@@ -1,6 +1,6 @@
 -- =============================================================================
 -- B6 ListVehicles: nhiều dòng cân / 1 xe
--- WeightKind: 1 = Net cân đầu ra → SUM → VehicleWeightOut
+-- WeightKind: 1 = Net cân đầu ra → một giá trị / xe → VehicleWeightOut (không cộng dồn)
 --             2 = Net cân Repete → SUM → NetWeightRepeat
 --             3 = Net cân xe tải → SUM → NetWeightTruck
 -- =============================================================================
@@ -62,6 +62,43 @@ BEGIN
         RETURN;
     END
 
+    -- Kind 1 = Net cân đầu ra: một xe một giá trị. Đã có dòng thì update, không insert thêm.
+    IF @WeightKind = 1 AND EXISTS (
+        SELECT 1 FROM dbo.VehicleMultiWeight
+        WHERE VehicleInspectionId = @VehicleInspectionId AND WeightKind = 1
+    )
+    BEGIN
+        DECLARE @KeepId BIGINT = (
+            SELECT TOP 1 Id
+            FROM dbo.VehicleMultiWeight
+            WHERE VehicleInspectionId = @VehicleInspectionId AND WeightKind = 1
+            ORDER BY SkuLine, Id
+        );
+
+        UPDATE dbo.VehicleMultiWeight
+        SET NetWeightKg = ISNULL(@Weight, 0),
+            UpdatedBy = @CreatedBy,
+            UpdatedDate = GETDATE()
+        WHERE Id = @KeepId;
+
+        DELETE FROM dbo.VehicleMultiWeight
+        WHERE VehicleInspectionId = @VehicleInspectionId
+          AND WeightKind = 1
+          AND Id <> @KeepId;
+
+        UPDATE dbo.VehicleInspection
+        SET VehicleWeightOut = ISNULL(@Weight, 0), UpdatedDate = GETDATE()
+        WHERE Id = @VehicleInspectionId;
+
+        SELECT @KeepId AS Id,
+               @VehicleInspectionId AS VehicleInspectionId,
+               @WeightKind AS WeightKind,
+               1 AS [LineNo],
+               ISNULL(@Weight, 0) AS Weight,
+               ISNULL(@Weight, 0) AS ParentSum;
+        RETURN;
+    END
+
     DECLARE @SkuLine INT =
         ISNULL((SELECT MAX(SkuLine) FROM dbo.VehicleMultiWeight
                 WHERE VehicleInspectionId = @VehicleInspectionId AND WeightKind = @WeightKind), 0) + 1;
@@ -74,7 +111,10 @@ BEGIN
         ISNULL((SELECT SUM(NetWeightKg) FROM dbo.VehicleMultiWeight
                 WHERE VehicleInspectionId = @VehicleInspectionId AND WeightKind = @WeightKind), 0);
     IF @WeightKind = 1
-        UPDATE dbo.VehicleInspection SET VehicleWeightOut = @ParentSum, UpdatedDate = GETDATE() WHERE Id = @VehicleInspectionId;
+    BEGIN
+        SET @ParentSum = ISNULL(@Weight, 0);
+        UPDATE dbo.VehicleInspection SET VehicleWeightOut = ISNULL(@Weight, 0), UpdatedDate = GETDATE() WHERE Id = @VehicleInspectionId;
+    END
     ELSE IF @WeightKind = 2
         UPDATE dbo.VehicleInspection SET NetWeightRepeat = @ParentSum, UpdatedDate = GETDATE() WHERE Id = @VehicleInspectionId;
     ELSE IF @WeightKind = 3
@@ -110,11 +150,19 @@ BEGIN
         UpdatedDate = GETDATE()
     WHERE Id = @Id;
 
+    -- Kind 1 chỉ một dòng: xóa dòng trùng rồi ghi đúng số user vừa sửa.
+    IF @Kind = 1
+        DELETE FROM dbo.VehicleMultiWeight
+        WHERE VehicleInspectionId = @Vid AND WeightKind = 1 AND Id <> @Id;
+
     DECLARE @ParentSum DECIMAL(18,3) =
         ISNULL((SELECT SUM(NetWeightKg) FROM dbo.VehicleMultiWeight
                 WHERE VehicleInspectionId = @Vid AND WeightKind = @Kind), 0);
     IF @Kind = 1
-        UPDATE dbo.VehicleInspection SET VehicleWeightOut = @ParentSum, UpdatedDate = GETDATE() WHERE Id = @Vid;
+    BEGIN
+        SET @ParentSum = ISNULL(@Weight, 0);
+        UPDATE dbo.VehicleInspection SET VehicleWeightOut = ISNULL(@Weight, 0), UpdatedDate = GETDATE() WHERE Id = @Vid;
+    END
     ELSE IF @Kind = 2
         UPDATE dbo.VehicleInspection SET NetWeightRepeat = @ParentSum, UpdatedDate = GETDATE() WHERE Id = @Vid;
     ELSE IF @Kind = 3
@@ -151,7 +199,16 @@ BEGIN
         ISNULL((SELECT SUM(NetWeightKg) FROM dbo.VehicleMultiWeight
                 WHERE VehicleInspectionId = @Vid AND WeightKind = @Kind), 0);
     IF @Kind = 1
-        UPDATE dbo.VehicleInspection SET VehicleWeightOut = @ParentSum, UpdatedDate = GETDATE() WHERE Id = @Vid;
+    BEGIN
+        -- Net cân đầu ra còn tối đa một dòng. Không cộng các dòng trùng.
+        SET @ParentSum = ISNULL((
+            SELECT TOP 1 NetWeightKg
+            FROM dbo.VehicleMultiWeight
+            WHERE VehicleInspectionId = @Vid AND WeightKind = 1
+            ORDER BY SkuLine, Id
+        ), 0);
+        UPDATE dbo.VehicleInspection SET VehicleWeightOut = NULLIF(@ParentSum, 0), UpdatedDate = GETDATE() WHERE Id = @Vid;
+    END
     ELSE IF @Kind = 2
         UPDATE dbo.VehicleInspection SET NetWeightRepeat = NULLIF(@ParentSum, 0), UpdatedDate = GETDATE() WHERE Id = @Vid;
     ELSE IF @Kind = 3

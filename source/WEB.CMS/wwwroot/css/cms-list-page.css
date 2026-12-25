@@ -290,6 +290,16 @@
     width: 110px;
 }
 
+/* RegisteredVehicle: giờ đăng ký có giây, cột giờ rộng hơn */
+.cms-table .data-table.registered-vehicle-table .pin-time {
+    min-width: 158px;
+    width: 158px;
+    white-space: nowrap;
+}
+.cms-table .data-table.registered-vehicle-table .pin-plate {
+    left: 206px;
+}
+
 /* ProcessingIsLoading: pin 3 trái (TT Đăng tài / Giờ / Biển) + 2 phải */
 .cms-table .data-table.processing-loading-table .pin-stt {
     left: 0;
@@ -314,6 +324,16 @@
     min-width: 120px;
     width: 120px;
     box-shadow: 3px 0 6px rgba(0, 0, 0, 0.08);
+}
+.processing-loading-table .js-click-copy,
+.processing-loading-table .js-plate-text,
+.processing-loading-table .js-customer-text {
+    cursor: text;
+    -webkit-user-select: text;
+    user-select: text;
+}
+.processing-loading-table .js-click-copy-cell a {
+    cursor: pointer;
 }
 .cms-table .data-table.processing-loading-table .pin-nhom {
     right: 118px;
@@ -861,15 +881,18 @@
     font-size: 11px;
     color: #6b7280;
 }
+.weighed-input-table th.th-stack {
+    white-space: normal !important;
+}
 
-/* WeighedInput: 11 cột chia đều width; số phải / chữ trái */
+/* WeighedInput: 13 cột chia đều width; số phải / chữ trái */
 .weighed-input-table {
     table-layout: fixed;
     width: 100%;
 }
 .weighed-input-table th,
 .weighed-input-table td {
-    width: calc(100% / 11);
+    width: calc(100% / 13);
     min-width: 0 !important;
     max-width: none !important;
     overflow-wrap: anywhere;
@@ -1068,14 +1091,16 @@
     color: #9ca3af;
 }
 
-.weighed-input-table .WI_Note {
+.weighed-input-table .WI_Note,
+.weighed-input-table .CS_Internal_Note {
     width: 100%;
-    min-width: 120px;
+    min-width: 0;
     min-height: 48px;
     font-size: 12px;
     padding: 4px 6px;
     border: 1px solid #d1d5db;
     border-radius: 4px;
+    box-sizing: border-box;
 }
 
 .cms-head__sub {

@@ -24,5 +24,8 @@ namespace XTECH_FRONTEND.Services.Registration
     public interface IQueueNumberAllocator
     {
         Task<AllocationResult> AllocateAsync(string plateNumber, RegistrationWindow window, string clientIp);
+
+        /// <summary>Đọc khóa biển số hiện tại, không cấp số mới.</summary>
+        Task<AllocationResult?> PeekAsync(string plateNumber, RegistrationWindow window);
     }
 }

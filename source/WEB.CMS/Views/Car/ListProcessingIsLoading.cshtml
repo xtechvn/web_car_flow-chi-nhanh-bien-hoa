@@ -170,8 +170,8 @@
                 <tr class="CartoFactory_@item.Id" data-queue="@queueKey" data-loading-order="@(item.LoadingOrder ?? 0)" data-plate="@item.VehicleNumber" data-weight-max="@item.VehicleWeightMax.ToString(System.Globalization.CultureInfo.InvariantCulture)">
                     <td class="pin pin-tt tt-dang-tai">@(item.LoadingOrder ?? item.DisplayStt)</td>
                     <td class="pin pin-time">@(item.VehicleArrivalDate != null ? ((DateTime)item.VehicleArrivalDate).ToString(CmsDateDisplay.DateTimeFormat) : "")</td>
-                    <td class="pin pin-plate td-plate em-plate">
-                        <span class="js-plate-text">@item.VehicleNumber</span>
+                    <td class="pin pin-plate td-plate em-plate js-click-copy-cell" title="Click to copy">
+                        <span class="js-plate-text js-click-copy" title="Click to copy">@item.VehicleNumber</span>
                         @if (!isProcessed)
                         {
                             <a class="cursor-pointer js-edit-plate" style="margin-left:8px;" onclick="_processing_is_loading.AddOrUpdateVehicleNumber(@item.Id)" title="Chỉnh sửa biển số xe">
@@ -210,9 +210,9 @@
                         }
                     </td>
                     <td class="js-insp-weight-max em-weight-max text-right">@CmsNumberFormat.Kg((decimal)item.VehicleWeightMax)</td>
-                    <td class="col-customer">
+                    <td class="col-customer js-click-copy-cell" title="Click to copy">
                         <div class="customer-name-wrap">
-                            <div class="js-customer-text" title="@(item.CustomerName ?? "")">@(item.CustomerName ?? "")</div>
+                            <div class="js-customer-text js-click-copy" title="Click to copy">@(item.CustomerName ?? "")</div>
                             @if (!isProcessed)
                             {
                                 <a class="cursor-pointer js-edit-customer" onclick="_processing_is_loading.AddOrUpdateNamePopup(@item.Id)" title="Chỉnh sửa khách hàng">

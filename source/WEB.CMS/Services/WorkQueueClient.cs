@@ -50,18 +50,15 @@ namespace WEB.CMS.Services
                     model.link_receiver_audio = BuildLinkReceiverAudio();
                 }
 
-                // n8n đọc location_type → form upload-audio (Biên Hòa = 5)
-                if (model.location_type <= 0)
-                {
-                    model.location_type = ResolveLocationType();
-                }
+                // location_type lấy từ RegistrationConsumer:LocationType (appsettings) — không hardcode
+                model.location_type = ResolveLocationType();
 
                 var queueName = _configuration["Queue:QueueSyncES"];
                 if (string.IsNullOrWhiteSpace(queueName))
                     throw new InvalidOperationException("Thiếu config Queue:QueueSyncES");
 
                 var _data_push = JsonConvert.SerializeObject(model);
-                Console.WriteLine($"[SyncQueue] publish start queue={queueName} plate={model.PlateNumber} booking={model.Bookingid}");
+                Console.WriteLine($"[SyncQueue] publish start queue={queueName} plate={model.PlateNumber} booking={model.Bookingid} location_type={model.location_type}");
 
                 if (!this.InsertQueueSimpleDurable(_data_push, queueName))
                 {
@@ -73,7 +70,7 @@ namespace WEB.CMS.Services
 
                 Console.WriteLine($"[SyncQueue] OK queue={queueName} plate={model.PlateNumber} booking={model.Bookingid}");
                 _ = Task.Run(() => LogHelper.InsertLogTelegram(
-                    $"SyncQueue OK queue={queueName} plate={model.PlateNumber} booking={model.Bookingid} hasVoice={!string.IsNullOrWhiteSpace(model.text_voice)} hasMore={(model.audio_more != null && model.audio_more.Count > 0)}"));
+                    $"SyncQueue OK queue={queueName} plate={model.PlateNumber} booking={model.Bookingid} location_type={model.location_type} hasVoice={!string.IsNullOrWhiteSpace(model.text_voice)} hasMore={(model.audio_more != null && model.audio_more.Count > 0)}"));
                 return true;
             }
             catch (Exception ex)
@@ -84,12 +81,9 @@ namespace WEB.CMS.Services
             return false;
         }
 
-        private int ResolveLocationType()
-        {
-            if (int.TryParse(_configuration["RegistrationConsumer:LocationType"], out var fromConfig) && fromConfig > 0)
-                return fromConfig;
-            return 5; // CMS Biên Hòa
-        }
+        /// <summary>LocationType chi nhánh từ appsettings RegistrationConsumer:LocationType.</summary>
+        public int ResolveLocationType()
+            => WEB.CMS.Common.BranchConnectionResolver.ResolveLocationType(_configuration);
 
         /// <summary>
         /// PublicBaseUrl + LinkReceiverAudio path (vd. https://be... + /api/vehicleaudio/upload-audio).

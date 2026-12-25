@@ -237,7 +237,7 @@ namespace WEB.CMS.Controllers
                     Bookingid = id,
                     PlateNumber = plate,
                     text_voice = "Mời biển số xe " + plate + " vào cân",
-                    location_type = 4,
+                    location_type = _workQueueClient.ResolveLocationType(),
                     audio_more = new List<AudioMoreItem>
                     {
                         new AudioMoreItem

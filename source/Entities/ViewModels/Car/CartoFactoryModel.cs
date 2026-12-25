@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Utilities;
 
 namespace Entities.ViewModels.Car
 {
@@ -61,19 +62,35 @@ namespace Entities.ViewModels.Car
         }
         /// <summary>Tịnh bì lý thuyết = Σ TotalWeight − Σ NetWeight.</summary>
         public decimal? TheoreticalTare => ObdTotalWeightSum.HasValue ? ObdTotalWeightSum.Value - ObdNetWeightTotal : (decimal?)null;
-        /// <summary>Bug 24: Tịnh bì thực tế = Net cân đầu ra − Net Weight (Σ OBD). Ưu tiên Σ multi-weight SKU.</summary>
+        /// <summary>Dòng Kind 1 dùng để sửa. Net cân đầu ra chỉ một giá trị.</summary>
+        public VehicleMultiWeightModel WeighOutKeeperLine
+        {
+            get
+            {
+                var lines = WeighOutLines;
+                if (lines == null || lines.Count == 0) return null;
+                var canonical = WeighOutNetKg;
+                if (canonical.HasValue)
+                {
+                    var match = lines.LastOrDefault(x => x.Weight == canonical.Value);
+                    if (match != null) return match;
+                }
+                return lines[0];
+            }
+        }
+
+        /// <summary>Net cân đầu ra (kg) — không cộng các dòng Kind 1 bị insert trùng.</summary>
+        public decimal? WeighOutNetKg =>
+            WeighOutNetRules.CanonicalOutKg(
+                WeighOutLines?.Select(x => x.Weight),
+                VehicleWeightOut);
+
+        /// <summary>Bug 24: Tịnh bì thực tế = Net cân đầu ra − Net Weight (Σ OBD).</summary>
         public decimal? ActualTare
         {
             get
             {
-                decimal? weightOut = null;
-                if (WeighOutLines != null && WeighOutLines.Count > 0)
-                {
-                    var sum = WeighOutLines.Sum(x => x.Weight);
-                    if (sum > 0m) weightOut = sum;
-                }
-                if (!weightOut.HasValue && VehicleWeightOut.HasValue)
-                    weightOut = VehicleWeightOut.Value;
+                var weightOut = WeighOutNetKg;
                 if (!weightOut.HasValue) return null;
                 return weightOut.Value - ObdNetWeightTotal;
             }

@@ -200,6 +200,7 @@ namespace WEB.CMS.Services
             {
                 // n8n luôn cần text_voice; thiếu cân hoặc chỉ thiếu máng đều gửi đủ để workflow chạy
                 record.text_voice = "Mời biển số xe " + record.PlateNumber + " vào cân";
+                // location_type do WorkQueueClient lấy từ RegistrationConsumer:LocationType
                 // Bug 22: TTS phụ — gọi máng (n8n loop audio_more → upload audio_type=2)
                 record.audio_more = needTrough
                     ? new List<AudioMoreItem>

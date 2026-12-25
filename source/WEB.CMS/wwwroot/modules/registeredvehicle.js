@@ -154,8 +154,21 @@ $(document).ready(function () {
     }));
 
     const jsonString = JSON.stringify(options);
+    function fmtRegTimeWithSeconds(item) {
+        var raw = item && (item.registrationTime || item.RegistrationTime);
+        var date = raw ? new Date(raw) : null;
+        if (date && !isNaN(date.getTime())) {
+            var pad = function (n) { return String(n).padStart(2, '0'); };
+            var dateText = (typeof cmsFmtDate === 'function')
+                ? cmsFmtDate(date)
+                : (pad(date.getDate()) + '/' + pad(date.getMonth() + 1) + '/' + date.getFullYear());
+            return pad(date.getHours()) + ':' + pad(date.getMinutes()) + ':' + pad(date.getSeconds()) + ' ' + dateText;
+        }
+        return item && item.createTime ? item.createTime : '';
+    }
+
     function renderRow(item) {
-      
+        var timeText = fmtRegTimeWithSeconds(item);
         var html_tt = ``;
         switch (item.trangThai) {
             case 1:
@@ -175,9 +188,9 @@ $(document).ready(function () {
         var g = item.goodsType != null ? item.goodsType : item.GoodsType;
         var goodsLabel = (g === 1 || g === '1') ? 'Hàng xá' : (g === 0 || g === '0') ? 'Hàng bao' : '';
         return `
-        <tr class="CartoFactory_${item.id}" data-queue="${item.createTime}" >
+        <tr class="CartoFactory_${item.id}" data-queue="${timeText}" >
             <td class="pin pin-stt">${item.queueNumber}</td>
-            <td class="pin pin-time">${item.createTime}</td>
+            <td class="pin pin-time">${timeText}</td>
             <td class="pin pin-plate em-plate"><b>${item.plateNumber}</b></td>
             <td class="name-td text-left">${item.name}</td>
             <td>
@@ -200,6 +213,10 @@ $(document).ready(function () {
     function parseRegDateTime(str) {
         if (!str) return 0;
         var p = String(str).trim().split(/[\s/:]+/);
+        // HH:mm:ss dd/MM/yy → 6 phần; HH:mm dd/MM/yy → 5 phần
+        if (p.length >= 6) {
+            return new Date(parseInt(p[5], 10), parseInt(p[4], 10) - 1, parseInt(p[3], 10), parseInt(p[0], 10), parseInt(p[1], 10), parseInt(p[2], 10)).getTime();
+        }
         if (p.length < 5) return 0;
         return new Date(parseInt(p[4], 10), parseInt(p[3], 10) - 1, parseInt(p[2], 10), parseInt(p[0], 10), parseInt(p[1], 10), 0).getTime();
     }

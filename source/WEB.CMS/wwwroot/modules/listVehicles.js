@@ -226,6 +226,7 @@ $(document).ready(function () {
                     _listVehicles.ExpandProcessedSection();
                     _listVehicles.ApplySharedFilter();
                 } else {
+                    // Blank: gỡ khỏi Đã xử lý. Danh sách xe đã cân ra được render lại sau khi lưu.
                     $('#dataBody-1').find('.CartoFactory_' + id_row).remove();
                     $('#dataBody-0').find('.CartoFactory_' + id_row).remove();
                     _listVehicles.ApplySharedFilter();
@@ -332,7 +333,9 @@ $(document).ready(function () {
         var formatted = formatDateTime(item.vehicleWeighingTimeComplete);
         var formatted2 = formatDateTime(item.vehicleTroughTimeComeOut);
         var weightIn = Number(item.vehicleWeightIn) || 0;
-        var weightOut = Number(item.vehicleWeightOut) || 0;
+        var weightOut = (typeof _multiWeight !== 'undefined')
+            ? (_multiWeight.canonicalOutKg(item) || 0)
+            : (Number(item.vehicleWeightOut) || 0);
         var weightInVal = weightIn > 0 ? Math.round(weightIn).toLocaleString('en-US') : '';
         var weightOutVal = weightOut > 0 ? weightOut.toLocaleString('en-US') : '';
         // Bug 46: Net cân vào editable (chờ + đã XL)
@@ -382,11 +385,10 @@ $(document).ready(function () {
         // Đã xử lý vẫn cho sửa phân loại chênh lệch
         var diffClassifyHtml = `<div class="status-dropdown"><button class="dropdown-toggle" data-field="diff-classify" data-options='${jsonDiffClassify}'>${diffClassifyName || 'Chọn phân loại'}</button></div>`;
 
-        var outLines = (typeof _multiWeight !== 'undefined') ? _multiWeight.linesFromItem(item, 1) : [];
-        if (!outLines.length && weightOut > 0) outLines = [{ id: 0, weight: weightOut }];
+        var outLines = (typeof _multiWeight !== 'undefined') ? _multiWeight.singleOutLines(item, weightOut) : [];
         var weightOutDisplay =
             (typeof _multiWeight !== 'undefined'
-                ? _multiWeight.panelHtml({ vehicleId: item.id, kind: 1, label: 'SKU', lines: outLines.slice(0, 1), parentFallback: weightOut, isProcessed: isProcessed, allowAdd: false, compact: true })
+                ? _multiWeight.panelHtml({ vehicleId: item.id, kind: 1, label: 'SKU', lines: outLines, parentFallback: weightOut, isProcessed: isProcessed, allowAdd: false, compact: true })
                 : weightOutVal);
 
         // #10: đã xử lý vẫn nhập được ghi chú
@@ -494,13 +496,25 @@ $(document).ready(function () {
 
     connection.off("ListVehicles");
     connection.on("ListVehicles", function (item) {
-        $('.CartoFactory_' + item.id).remove();
+        var id = item && (item.id != null ? item.id : item.Id);
+        if (id == null) {
+            _listVehicles.ReloadPendingList();
+            return;
+        }
+        $('.CartoFactory_' + id).remove();
         const tbody = document.getElementById("dataBody-0");
-        if (tbody) {
+        try {
+            if (!tbody) {
+                _listVehicles.ReloadPendingList();
+                return;
+            }
             tbody.insertAdjacentHTML("beforeend", renderRow(item, false));
             sortTable();
+            _listVehicles.ApplySharedFilter();
+        } catch (err) {
+            console.error(err);
+            _listVehicles.ReloadPendingList();
         }
-        _listVehicles.ApplySharedFilter();
     });
 
     // B5 Đã xử lý → B6 Chưa xử lý: append realtime (không F5)
@@ -837,6 +851,13 @@ var _listVehicles = {
     ExpandProcessedSection: function () {
         _listVehicles.RestoreProcessedToggle(true);
     },
+    ReloadPendingList: function () {
+        _listVehicles.ListCartoFactory();
+    },
+    ReloadB6Lists: function () {
+        _listVehicles.ListCartoFactory();
+        _listVehicles.ListCartoFactory_Da_SL();
+    },
     ListCartoFactory: function () {
         var model = {
             VehicleNumber: "",
@@ -903,6 +924,7 @@ var _listVehicles = {
         });
     },
     UpdateStatus: function (id, status, type, weight, note) {
+        var reloadBlank = Number(type) === 7 && Number(status) !== 0;
         $.ajax({
             url: "/Car/UpdateStatus",
             type: "post",
@@ -910,13 +932,15 @@ var _listVehicles = {
             success: function (result) {
                 if (result.status == 0) {
                     _msgalert.success(result.msg)
-
+                    if (reloadBlank) _listVehicles.ReloadB6Lists();
                 } else {
                     _msgalert.error(result.msg)
+                    if (Number(type) === 7) _listVehicles.ReloadB6Lists();
                 }
             },
             error: function (XMLHttpRequest, textStatus, errorThrown) {
                 console.log("Status: " + textStatus);
+                if (Number(type) === 7) _listVehicles.ReloadB6Lists();
             }
         });
     },

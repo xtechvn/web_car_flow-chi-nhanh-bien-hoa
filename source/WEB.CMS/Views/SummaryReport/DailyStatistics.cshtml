@@ -3,199 +3,183 @@
 @using Utilities;
 @using Utilities.Contants;
 @{
-
-    var title = "Báo cáo thống kê ngày";
     var TotalData = (TotalVehicleInspection)ViewBag.TotalData;
+    string StatusName(CartoFactoryModel item)
+    {
+        if ((item.VehicleTroughStatus == (int)VehicleTroughStatus.Hoan_thanh) && item.VehicleWeighingStatus != null)
+            return "Bước 6";
+        if ((item.VehicleWeighedstatus == (int)VehicleWeighedstatus.Da_Can_Xong_Dau_Cao) && item.TroughTypes != null &&
+            (item.VehicleTroughStatus != null || item.VehicleTroughStatus == (int)VehicleTroughStatus.Blank))
+            return "Bước 5";
+        if ((item.VehicleWeighingType == (int)VehicleWeighingType.DA_Vao_Can) &&
+            (item.VehicleWeighedstatus != null || item.VehicleWeighedstatus == (int)VehicleWeighedstatus.Blank))
+            return "Bước 4";
+        if ((item.LoadingStatus == (int)LoadingStatus.Da_HTTC) &&
+            (item.VehicleWeighingType != null || item.VehicleWeighingType == (int)VehicleWeighingType.Blank))
+            return "Bước 3";
+        if ((item.VehicleStatus == (int)VehicleStatus.Da_Den_NM) &&
+            (item.LoadingStatus != null || item.LoadingStatus == (int)LoadingStatus.Blank))
+            return "Bước 2";
+        if (item.VehicleStatus != null && (item.LoadingStatus == null || item.LoadingStatus == (int)VehicleWeighingType.Blank))
+            return "Bước 1";
+        return "";
+    }
+    string Dt(DateTime? value) => value != null ? value.Value.ToString(CmsDateDisplay.DateTimeFormat) : "";
+    string Txt(string value) => string.IsNullOrWhiteSpace(value) ? "" : value.Trim();
 }
 @model List<CartoFactoryModel>
 
-<table class="data-table">
-    <thead>
-        <tr>
-            <th>STT</th>
-            <th class="th-stack">Giờ đăng ký<br /><span class="th-sub">online</span></th>
-            <th class="th-stack">Tên KH<br /><span class="th-sub">(Trại, đại lý)</span></th>
-            <th class="th-stack">Tên<br /><span class="th-sub">lái xe</span></th>
-            <th class="th-stack">Số điện<br /><span class="th-sub">thoại</span></th>
-            <th class="th-stack">Biển số<br /><span class="th-sub">xe</span></th>
-            <th class="th-stack">Nhóm<br /><span class="th-sub">tài</span></th>
-            <th class="th-stack">Giờ xe<br /><span class="th-sub">có mặt</span></th>
-            <th class="th-stack">Giờ<br /><span class="th-sub">vào cân</span></th>
-            <th class="th-stack">Giờ cân xong<br /><span class="th-sub">đầu vào</span></th>
-            <th>Máng</th>
-            <th class="th-stack">Giờ vào<br /><span class="th-sub">máng</span></th>
-            <th class="th-stack">Giờ ra<br /><span class="th-sub">máng</span></th>
-            <th class="th-stack">Giờ cân xong<br /><span class="th-sub">đầu ra</span></th>
-            <th class="th-stack">Thời gian<br /><span class="th-sub">xuất hàng (phút)</span></th>
-            <th class="th-stack">Tình<br /><span class="th-sub">trạng</span></th>
-            <th class="th-stack">Tổng TL<br /><span class="th-sub">đã lấy (kg)</span></th>
-            <th>CSOS</th>
-            <th class="th-stack">Cân vào<br /><span class="th-sub">(kg)</span></th>
-            <th class="th-stack">Cân ra<br /><span class="th-sub">(kg)</span></th>
-            <th class="th-stack">NET<br /><span class="th-sub">WEIGHT (kg)</span></th>
-        </tr>
-    </thead>
-    <tbody>
+@if (TotalData != null)
+{
+    <section class="dsr-kpis">
+        <article class="dsr-kpi dsr-kpi--reg">
+            <div class="dsr-kpi__label">Tổng số xe</div>
+            <div class="dsr-kpi__value">@TotalData.TotalCar.ToString("0")</div>
+        </article>
+        <article class="dsr-kpi dsr-kpi--done">
+            <div class="dsr-kpi__label">Xe đã lấy hàng</div>
+            <div class="dsr-kpi__value">@TotalData.TotalCarCompleted.ToString("0")</div>
+        </article>
+        <article class="dsr-kpi dsr-kpi--wait">
+            <div class="dsr-kpi__label">Xe chưa lấy hàng</div>
+            <div class="dsr-kpi__value">@TotalData.TotalCarUnfinished.ToString("0")</div>
+        </article>
+        <article class="dsr-kpi dsr-kpi--net">
+            <div class="dsr-kpi__label">Tổng TL đã lấy</div>
+            <div class="dsr-kpi__value">@TotalData.TotalWeightTroughType.ToString("0.##") <small>tấn</small></div>
+        </article>
+    </section>
 
-        @if (Model != null && Model.Count > 0)
-        {
-            foreach (var item in Model)
+    <div class="dsr-summary">
+        <table>
+            <thead>
+                <tr>
+                    <th></th>
+                    <th>Máng 1</th>
+                    <th>Máng 2</th>
+                    <th>Máng 3</th>
+                    <th>Máng 4</th>
+                    <th>Máng 5</th>
+                    <th>Máng 6</th>
+                    <th>Máng 7</th>
+                    <th>Máng 8</th>
+                    <th>Xe sau 16h</th>
+                    <th>TG xuất hàng</th>
+                    <th>TB / xe</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <th>Số xe</th>
+                    <td>@TotalData.TotalTroughType1.ToString("0")</td>
+                    <td>@TotalData.TotalTroughType2.ToString("0")</td>
+                    <td>@TotalData.TotalTroughType3.ToString("0")</td>
+                    <td>@TotalData.TotalTroughType4.ToString("0")</td>
+                    <td>@TotalData.TotalTroughType5.ToString("0")</td>
+                    <td>@TotalData.TotalTroughType6.ToString("0")</td>
+                    <td>@TotalData.TotalTroughType7.ToString("0")</td>
+                    <td>@TotalData.TotalTroughType8.ToString("0")</td>
+                    <td>@TotalData.TotalCarArriving16h.ToString("0")</td>
+                    <td>@TotalData.TotalTimeInHour.ToString("0.##") giờ</td>
+                    <td>@TotalData.AvgTimePerCompletedCar_Hour.ToString("0.##") giờ</td>
+                </tr>
+                <tr>
+                    <th>Sản lượng (tấn)</th>
+                    <td>@TotalData.TotalWeightTroughType1.ToString("0.##")</td>
+                    <td>@TotalData.TotalWeightTroughType2.ToString("0.##")</td>
+                    <td>@TotalData.TotalWeightTroughType3.ToString("0.##")</td>
+                    <td>@TotalData.TotalWeightTroughType4.ToString("0.##")</td>
+                    <td>@TotalData.TotalWeightTroughType5.ToString("0.##")</td>
+                    <td>@TotalData.TotalWeightTroughType6.ToString("0.##")</td>
+                    <td>@TotalData.TotalWeightTroughType7.ToString("0.##")</td>
+                    <td>@TotalData.TotalWeightTroughType8.ToString("0.##")</td>
+                    <td colspan="3"></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+}
+
+<div class="dsr-table-wrap">
+    <table class="dsr-table">
+        <thead>
+            <tr>
+                <th class="g-info dsr-pin">STT</th>
+                <th class="g-info dsr-pin">Giờ đăng ký<br />online</th>
+                <th class="g-info dsr-pin">Tên KH<br />(Trại, đại lý)</th>
+                <th class="g-info dsr-pin dsr-pin-last">Tên lái xe</th>
+                <th class="g-info">Số điện thoại</th>
+                <th class="g-info">Biển số xe</th>
+                <th class="g-info">Nhóm tài</th>
+                <th class="g-time">Giờ xe có mặt</th>
+                <th class="g-time">Giờ vào cân</th>
+                <th class="g-time">Giờ cân xong<br />đầu vào</th>
+                <th class="g-trough">Máng</th>
+                <th class="g-trough">Giờ vào máng</th>
+                <th class="g-trough">Giờ ra máng</th>
+                <th class="g-staff">Kiểm đếm</th>
+                <th class="g-staff">Xe nâng</th>
+                <th class="g-time">Giờ cân xong<br />đầu ra</th>
+                <th class="g-time">TG xuất hàng<br />(phút)</th>
+                <th class="g-info">Tình trạng</th>
+                <th class="g-weight">Tổng TL đã lấy<br />(kg)</th>
+                <th class="g-info">CSOS</th>
+                <th class="g-weight">Cân vào (kg)</th>
+                <th class="g-weight">Cân ra (kg)</th>
+                <th class="g-weight">NET WEIGHT (kg)</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model != null && Model.Count > 0)
+            {
+                foreach (var item in Model)
+                {
+                    <tr>
+                        <td class="dsr-pin">@item.RecordNumber</td>
+                        <td class="dsr-pin">@Dt(item.RegisterDateOnline)</td>
+                        <td class="left dsr-pin">@item.CustomerName</td>
+                        <td class="dsr-pin dsr-pin-last">@item.DriverName</td>
+                        <td>@item.PhoneNumber</td>
+                        <td class="plate">@item.VehicleNumber</td>
+                        <td>@item.LoadTypeName</td>
+                        <td>@Dt(item.VehicleArrivalDate)</td>
+                        <td>@Dt(item.VehicleWeighingTimeComeIn)</td>
+                        <td>@Dt(item.VehicleWeighingTimeComeOut)</td>
+                        <td>@item.TroughTypes</td>
+                        <td>@Dt(item.VehicleTroughTimeComeIn)</td>
+                        <td>@Dt(item.VehicleTroughTimeComeOut)</td>
+                        <td>@Txt(item.CheckerName)</td>
+                        <td>@Txt(item.ForkliftName)</td>
+                        <td>@Dt(item.VehicleWeighingTimeComplete)</td>
+                        <td>@(item.totalMinutes > 0 ? item.totalMinutes.ToString() : "")</td>
+                        <td>
+                            @{
+                                var status = StatusName(item);
+                            }
+                            @if (!string.IsNullOrEmpty(status))
+                            {
+                                <span class="dsr-step">@status</span>
+                            }
+                        </td>
+                        <td>@CmsNumberFormat.KgOrZero(item.TotalVehicleTroughWeight)</td>
+                        <td>@item.FullName</td>
+                        <td>@CmsNumberFormat.KgOrZero(item.VehicleWeightIn)</td>
+                        <td>@CmsNumberFormat.KgOrZero(item.VehicleWeightOut)</td>
+                        <td>@CmsNumberFormat.KgOrZero(item.NetWeight)</td>
+                    </tr>
+                }
+            }
+            else
             {
                 <tr>
-                    <td>@item.RecordNumber</td>
-                    <td>@(item.RegisterDateOnline != null ? item.RegisterDateOnline.Value.ToString(CmsDateDisplay.DateTimeFormat) : "")</td>
-                    <td>@item.CustomerName</td>
-                    <td>@item.DriverName</td>
-                    <td>@item.PhoneNumber</td>
-                    <td>@item.VehicleNumber</td>
-                    <td>@item.LoadTypeName</td>
-                    <td>@(item.VehicleArrivalDate != null ? item.VehicleArrivalDate.Value.ToString(CmsDateDisplay.DateTimeFormat) : "")</td> @*bước 1*@
-                    <td>@(item.VehicleWeighingTimeComeIn != null ? item.VehicleWeighingTimeComeIn.Value.ToString(CmsDateDisplay.DateTimeFormat) : "")</td>@*Bước 3*@
-                    <td>@(item.VehicleWeighingTimeComeOut != null ? item.VehicleWeighingTimeComeOut.Value.ToString(CmsDateDisplay.DateTimeFormat) : "")</td>@*Bước 4*@
-                    <td>@item.TroughTypes</td>
-                    <td>@(item.VehicleTroughTimeComeIn != null ? item.VehicleTroughTimeComeIn.Value.ToString(CmsDateDisplay.DateTimeFormat) : "")</td>@*bước 5 bốc hành*@
-                    <td>@(item.VehicleTroughTimeComeOut != null ? item.VehicleTroughTimeComeOut.Value.ToString(CmsDateDisplay.DateTimeFormat) : "")</td>@*bước 5 hoàn thành*@
-                    <td>@(item.VehicleWeighingTimeComplete != null ? item.VehicleWeighingTimeComplete.Value.ToString(CmsDateDisplay.DateTimeFormat) : "")</td>@*Bước 6*@
-                    <td>@(item.totalMinutes)</td>
-                    <td>
-                        @* Ưu tiên kiểm tra từ Bước 6 xuống Bước 1 *@
-                        @if ((item.VehicleTroughStatus == (int)VehicleTroughStatus.Hoan_thanh) &&
-                                        (item.VehicleWeighingStatus != null ))
-                        {
-                            <div>Bước 6</div>
-                        }
-                        else if ((item.VehicleWeighedstatus == (int)VehicleWeighedstatus.Da_Can_Xong_Dau_Cao) && item.TroughTypes !=null &&
-                        (item.VehicleTroughStatus != null || item.VehicleTroughStatus == (int)VehicleTroughStatus.Blank))
-                        {
-                            <div>Bước 5</div>
-                        }
-                        else if ((item.VehicleWeighingType == (int)VehicleWeighingType.DA_Vao_Can) &&
-                        (item.VehicleWeighedstatus != null || item.VehicleWeighedstatus == (int)VehicleWeighedstatus.Blank))
-                        {
-                            <div>Bước 4</div>
-                        }
-                        else if ((item.LoadingStatus == (int)LoadingStatus.Da_HTTC) &&
-                        (item.VehicleWeighingType != null || item.VehicleWeighingType == (int)VehicleWeighingType.Blank))
-                        {
-                            <div>Bước 3</div>
-                        }
-                        else if ((item.VehicleStatus == (int)VehicleStatus.Da_Den_NM) &&
-                        (item.LoadingStatus != null || item.LoadingStatus == (int)LoadingStatus.Blank))
-                        {
-                            <div>Bước 2</div>
-                        }
-                        else if (item.VehicleStatus != null && (item.LoadingStatus == null || item.LoadingStatus == (int)VehicleWeighingType.Blank))
-                        {
-                            <div>Bước 1</div>
-                        }
-
-                    </td>
-                    <td>@item.TotalVehicleTroughWeight</td>
-                    <td>@item.FullName</td>
-                    <td>@CmsNumberFormat.KgOrZero(item.VehicleWeightIn)</td>
-                    <td>@CmsNumberFormat.KgOrZero(item.VehicleWeightOut)</td>
-                    <td>@CmsNumberFormat.KgOrZero(item.NetWeight)</td>
+                    <td class="dsr-empty" colspan="23">Không có dữ liệu</td>
                 </tr>
             }
-        }
-        @if (TotalData != null)
-        {
-            <tr>
-                <th>Tổng số xe</th>
-                <th>Tổng số xe đã lấy hàng</th>
-                <th>Tổng số xe chưa lấy hàng</th>
-                <th>Tổng số xe đến lấy sau 16h</th>
-                <th>Máng 3</th>
-                <th>Máng 4</th>
-                <th>Máng 5</th>
-                <th>Máng 6</th>
-                <th>Máng 7</th>
-                <th>Máng 8</th>
-                <th>Giờ vào máng</th>
-                <th>Giờ ra máng</th>
-                <th>Giờ cân xong đầu ra</th>
-                <th>Tổng thời gian xuất hàng/ngày</th>
-                <th>Trung bình thời gian xuất hàng/ xe</th>
-                <th>Tổng trọng lượng đã lấy(KG)</th>
-                <th>CSOS</th>
-                <th></th>
-                <th></th>
-                <th></th>
-                <th></th>
-            </tr>
-            <tr>
-                <td>@TotalData.TotalCar</td>
-                <td>@TotalData.TotalCarCompleted</td>
-                <td>@TotalData.TotalCarUnfinished</td>
-                <td>@TotalData.TotalCarArriving16h</td>
-                <td></td>
-                <td></td>
-                <td></td>
-                <td></td>
-                <td></td>
-                <td></td>
-                <td></td>
-                <td></td>
-                <td></td>
-                <td>@TotalData.TotalTimeInHour</td>
-                <td>@TotalData.AvgTimePerCompletedCar_Hour</td>
-                <td>@TotalData.TotalWeightTroughType</td>
-                <td></td>
-                <td></td>
-                <td></td>
-                <td></td>
-                <td></td>
-            </tr>
-            <tr>
-                <td></td>
-                <td></td>
-                <td></td>
-         
-                <td>Tổng số xe</td>
-                <td>@TotalData.TotalTroughType3</td>
-                <td>@TotalData.TotalTroughType4</td>
-                <td>@TotalData.TotalTroughType5</td>
-                <td>@TotalData.TotalTroughType6</td>
-                <td>@TotalData.TotalTroughType7</td>
-                <td>@TotalData.TotalTroughType8</td>
-                <td></td>
-                <td></td>
-                <td></td>
-                <td></td>
-                <td></td>
-				 <td></td>
-				 <td></td>
-                 <td></td>
-                 <td></td>
-                 <td></td>
-                 <td></td>
-            </tr>
-
-            <tr>
-                <td></td>
-                <td></td>
-                <td></td>
-             
-                <td>Tổng số kg</td>
-                <td>@TotalData.TotalWeightTroughType3</td>
-                <td>@TotalData.TotalWeightTroughType4</td>
-                <td>@TotalData.TotalWeightTroughType5</td>
-                <td>@TotalData.TotalWeightTroughType6</td>
-                <td>@TotalData.TotalWeightTroughType7</td>
-                <td>@TotalData.TotalWeightTroughType8</td>
-                <td></td>
-                <td></td>
-                <td></td>
-                <td></td>
-                <td></td>
-				 <td></td>
-				 <td></td>
-                 <td></td>
-                 <td></td>
-                 <td></td>
-                 <td></td>
-            </tr>
-
-        }
-    </tbody>
-</table>
+        </tbody>
+    </table>
+</div>
+<div class="dsr-notes">
+    Giờ vào máng: lần bốc hàng đầu (MIN thời gian bắt đầu trên từng máng).
+    Giờ ra máng: lần hoàn thành / ngắt máng cuối (MAX thời gian kết thúc).
+    Kiểm đếm và xe nâng lấy từ Bước 5.
+</div>

@@ -8,7 +8,7 @@
     var isNew = Model == null;
     var id = isNew ? 0 : Model.Id;
     var prefillPlate = ViewBag.PrefillPlate as string ?? "";
-    var lockPlate = ViewBag.LockPlate == true || !isNew;
+    var lockPlate = ViewBag.LockPlate == true;
     var plate = !isNew
         ? (Model.VehicleNumber ?? "")
         : (!string.IsNullOrWhiteSpace(prefillPlate) ? prefillPlate : "");

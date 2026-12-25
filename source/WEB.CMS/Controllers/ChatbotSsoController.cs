@@ -54,6 +54,15 @@ namespace WEB.CMS.Controllers
                     "text/html; charset=utf-8");
             }
 
+            // Tạm chỉ mở SSO cho account cuonglv (khớp nút TopBar)
+            if (!string.Equals(uname, "cuonglv", StringComparison.OrdinalIgnoreCase))
+            {
+                _logger.LogInformation("Chatbot SSO denied for user {User}", uname);
+                return Content(
+                    MisconfiguredHtml("Tài khoản của bạn chưa được cấp quyền dùng Trợ lý Chatbot."),
+                    "text/html; charset=utf-8");
+            }
+
             var name = await ResolveDisplayNameAsync(sub, uname);
             var roles = await ResolveRolesAsync(sub);
             var iat = DateTimeOffset.UtcNow.ToUnixTimeSeconds();

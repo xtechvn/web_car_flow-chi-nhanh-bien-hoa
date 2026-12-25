@@ -84,6 +84,31 @@ namespace XTECH_FRONTEND.Services.Registration
             }
         }
 
+        public async Task<AllocationResult?> PeekAsync(string plateNumber, RegistrationWindow window)
+        {
+            try
+            {
+                if (_redisAllocator.IsConnected)
+                {
+                    return await _redisAllocator.TryGetLockAsync(plateNumber, window.BusinessDate);
+                }
+            }
+            catch (Exception ex) when (IsRedisFailure(ex))
+            {
+                _logger.LogWarning(ex, "Redis đọc khóa biển lỗi, thử Mongo (biển {Plate})", plateNumber);
+            }
+
+            try
+            {
+                return await _mongoStore.TryGetActiveLockAsync(plateNumber, window.BusinessDate);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Không đọc được khóa biển {Plate}", plateNumber);
+                return null;
+            }
+        }
+
         private int GetFloorFromCacheOrZero(RegistrationWindow window)
         {
             var key = FloorCacheKey(window);

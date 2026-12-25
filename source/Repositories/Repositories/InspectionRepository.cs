@@ -97,6 +97,19 @@ namespace Repositories.Repositories
             return null;
         }
 
+        public async Task<bool> ExistsOtherPlateAsync(string vehicleNumber, int excludeId)
+        {
+            try
+            {
+                return await _inspectionDAL.ExistsOtherPlateAsync(vehicleNumber, excludeId);
+            }
+            catch (Exception ex)
+            {
+                LogHelper.InsertLogTelegram("ExistsOtherPlateAsync - InspectionRepository: " + ex);
+                throw;
+            }
+        }
+
         /// <summary>#38: K = J × 1.097</summary>
         public const decimal WeightMaxFactor = 1.097m;
 

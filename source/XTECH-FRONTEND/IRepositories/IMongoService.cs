@@ -7,6 +7,7 @@ namespace XTECH_FRONTEND.IRepositories
         Task<long> Insert(RegistrationRecord model);
         Task<long> InsertWithRetryAsync(RegistrationRecord model, int maxAttempts = 3);
         Task<int> CheckPlateNumber(string PlateNumber);
+        Task<RegistrationRecord?> GetLatestByPlateAsync(string plateNumber, int? queueNumber = null);
         List<RegistrationRecordMongo> GetList();
     }
 }

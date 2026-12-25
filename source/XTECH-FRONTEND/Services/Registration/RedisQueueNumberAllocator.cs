@@ -91,6 +91,29 @@ return {1, n, tonumber(ARGV[3])}";
             };
         }
 
+        public async Task<AllocationResult?> TryGetLockAsync(string plateNumber, DateTime businessDate)
+        {
+            var site = _options.Site;
+            var day = businessDate.ToString("yyyyMMdd");
+            var plateKey = NormalizePlate(plateNumber);
+            var db = _redis.GetDatabase(_options.RedisDb);
+            var key = $"lock:{site}:{plateKey}:{day}";
+            var value = await db.StringGetAsync(key);
+            if (value.IsNullOrEmpty || !int.TryParse(value.ToString(), out var queueNumber))
+                return null;
+
+            var ttl = await db.KeyTimeToLiveAsync(key);
+            var remaining = ttl.HasValue ? Math.Max(0, (int)Math.Ceiling(ttl.Value.TotalSeconds)) : 0;
+            if (remaining <= 0) return null;
+
+            return new AllocationResult
+            {
+                Status = AllocationStatus.AlreadyRegistered,
+                QueueNumber = queueNumber,
+                RemainingSeconds = remaining
+            };
+        }
+
         public static string NormalizePlate(string plateNumber)
         {
             return Regex.Replace(plateNumber.ToUpperInvariant(), @"[^0-9A-Z]", "");

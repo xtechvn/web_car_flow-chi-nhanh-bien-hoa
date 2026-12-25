@@ -13,7 +13,7 @@ namespace Entities.ConfigModels
 
     public class DBConfig
     {
-        /// <summary>DB CMS này (Bình Dương) — LocationType = 4 và toàn bộ màn CMS.</summary>
+        /// <summary>DB CMS chi nhánh hiện tại (map khi location_type = RegistrationConsumer:LocationType).</summary>
         public string ConnectionString { get; set; }
         /// <summary>Hà Nam — LocationType = 0 hoặc 1.</summary>
         public string ConnectionString1 { get; set; }
@@ -21,6 +21,8 @@ namespace Entities.ConfigModels
         public string ConnectionString2 { get; set; }
         /// <summary>Bình Định — LocationType = 3 (Cargill_BinhDinh).</summary>
         public string ConnectionString3 { get; set; }
+        /// <summary>Bình Dương — LocationType = 4 (Cargill_BinhDuong_v2).</summary>
+        public string ConnectionString4 { get; set; }
     }
 
     public class IPConfig

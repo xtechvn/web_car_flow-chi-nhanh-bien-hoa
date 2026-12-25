@@ -1,4 +1,4 @@
-# XTECH-FRONTEND – Cổng đăng ký xe cho tài xế (Bình Dương)
+# XTECH-FRONTEND – Cổng đăng ký xe cho tài xế (Biên Hòa)
 
 > Tài liệu này phải được cập nhật mỗi khi code trong `XTECH-FRONTEND` thay đổi.
 > Lịch sử thay đổi xem ở [CHANGELOG.md](CHANGELOG.md).
@@ -18,7 +18,7 @@ Dữ liệu đăng ký được đẩy vào **RabbitMQ**; n8n đọc queue và g
 |---|---|---|
 | Redis | `Redis:Host`, `Redis:Port`, db `Redis:Database:db_common` (15) | Cấp số thứ tự (atomic), khóa biển số 15 phút, rate limit theo IP, outbox khi RabbitMQ lỗi |
 | RabbitMQ | `Queue:Host`, `Queue:V_Host`, `Queue:Username/Password`, `Queue:AmqpPort` (5672), `Queue:QueueRegistration` | Nhận message đăng ký (durable, persistent, publisher confirm) |
-| SQL Server | `DataBaseConfig:SqlServer:ConnectionString` (DB `Cargill_BinhDuong_v2`) | **Chỉ đọc** `AllCode.TIME_RESET` để biết giờ reset số thứ tự |
+| SQL Server | `DataBaseConfig:SqlServer:ConnectionString` (DB `Cargill_Bien_Hoa`) | Đọc `AllCode.TIME_RESET`; đọc/ghi `FeDriverProfile` cho tài xế quen |
 | MongoDB | `MongoServer:*`, collection `Data_Car_Binh_Duong` | Bản sao log đăng ký, phục vụ trang `/ListData` |
 | SignalR (nội bộ) | Hub `/registrationHub` | Đẩy xe mới đăng ký lên `/ListData` theo thời gian thực |
 | Telegram Bot | `BotSetting:*` | Cảnh báo lỗi / request chậm |
@@ -31,8 +31,10 @@ XTECH-FRONTEND/
 ├── Program.cs                         Đăng ký DI (Redis, RabbitMQ, service cấp số, job outbox)
 ├── Controllers/
 │   ├── HomeController.cs              GET / (form) – đọc giờ reset từ SQL; GET /ListData
-│   └── API/CarRegistration/
-│       └── CarRegistrationController.cs   POST /api/CarRegistration/registerV2 (luồng chính)
+│   ├── API/CarRegistration/
+│   │   └── CarRegistrationController.cs   POST /api/CarRegistration/registerV2 (luồng chính)
+│   └── API/DriverProfile/
+│       └── DriverProfileController.cs     Session / login / save / logout tài xế quen
 ├── Services/
 │   ├── Registration/
 │   │   ├── RegistrationOptions.cs         Section "Registration" trong appsettings
@@ -45,7 +47,9 @@ XTECH-FRONTEND/
 │   └── MongoService.cs                Ghi/đọc log MongoDB (dùng chung 1 MongoClient)
 ├── Repositories/                      ValidationService, RegistrationHub, GoogleSheets/Zalo (luồng cũ)
 ├── Model/RegistrationQueueMessage.cs  Hợp đồng message gửi vào RabbitMQ
-├── Views/Home/Index.cshtml            Form đăng ký (gọi '/api/carregistration/registerV2')
+├── Views/Home/Index.cshtml            Form đăng ký 2 cột (gọi '/api/carregistration/registerV2')
+├── wwwroot/css/driver-register.css    Giao diện cổng đăng ký
+├── wwwroot/js/driver-register.js      Submit, countdown, đăng nhập, tự điền, hỏi lưu biển số
 ├── Views/Home/ListData.cshtml         Bảng realtime
 └── Docs/                              Tài liệu dự án (thư mục này)
 ```
@@ -243,10 +247,16 @@ Yêu cầu với n8n:
 | GET | `/` | Đang dùng | Form đăng ký, `ViewBag.Data` = giờ reset hôm nay |
 | GET | `/ListData` | Đang dùng | Danh sách đăng ký từ MongoDB + realtime SignalR |
 | POST | `/api/CarRegistration/registerV2` | **Luồng chính** | Mô tả ở mục 4 |
+| GET | `/api/CarRegistration/active-registration?plateNumber=` | Đang dùng | Chỉ gọi khi người dùng nhập biển số. F5 không tự hiện lại phiếu |
 | POST | `/api/CarRegistration/register-V1` | Luồng cũ | Google Sheets + Zalo, UI không gọi |
 | GET | `/api/CarRegistration/check-restriction/{plate}` | Luồng cũ | MemoryCache |
 | GET | `/api/CarRegistration/queue-status` | Luồng cũ | Đọc Google Sheets |
 | GET | `/api/CarRegistration/check-zalo-user/{phone}` | Luồng cũ | Zalo OA |
+| GET | `/api/driver-profile/session` | Đang dùng | Giữ trạng thái đăng nhập. F5 không tự điền form; bấm Đăng nhập mới điền lại |
+| GET | `/api/driver-profile/exists?plateNumber=` | Đang dùng | Biển số đã có hồ sơ Frontend hay chưa |
+| POST | `/api/driver-profile/login` | Đang dùng | Biển số + SĐT; sai thì báo chung |
+| POST | `/api/driver-profile/save` | Đang dùng | Lưu hồ sơ sau khi tài xế đồng ý; SĐT khác không ghi đè |
+| POST | `/api/driver-profile/logout` | Đang dùng | Xóa session trên máy hiện tại |
 
 Mã phản hồi của `registerV2`: `200` thành công; `400` thiếu dữ liệu / trùng biển số trong 15 phút;
 `429` quá giới hạn request; `500` lỗi hệ thống.
@@ -266,7 +276,8 @@ Mã phản hồi của `registerV2`: `200` thành công; `400` thiếu dữ li�
 
 ## 10. Kiểm tra nhanh sau khi deploy
 
-- Redis: `redis-cli -h <host> -p 6666 -n 15 GET counter:BINH_DUONG:<yyyyMMdd>` → số đã cấp.
+- SQL: bảng `dbo.FeDriverProfile` phải tồn tại (`Scripts/bien_hoa/09_fe_driver_profile.sql`).
+- Redis: `redis-cli -h <host> -p 6666 -n 15 GET counter:BIEN_HOA:<yyyyMMdd>` → số đã cấp.
 - RabbitMQ: web quản trị cổng 15672, vhost `booking_car`, queue `QUEUE_CAR_REGISTRATION_BINH_DUONG`.
 - Outbox: `LLEN pending:registration:BINH_DUONG` phải về 0.
 - Log chậm: `Logs/slow_requests.log` (request > 1 giây).

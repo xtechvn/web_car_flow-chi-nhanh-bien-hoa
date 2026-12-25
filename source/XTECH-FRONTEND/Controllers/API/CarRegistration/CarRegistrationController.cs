@@ -165,6 +165,42 @@ namespace XTECH_FRONTEND.Controllers.CarRegistration
             }
         }
 
+        [HttpGet("active-registration")]
+        public async Task<ActionResult<CarRegistrationResponse>> GetActiveRegistration([FromQuery] string plateNumber)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(plateNumber))
+                {
+                    return Ok(new CarRegistrationResponse { Success = false, Message = "Chưa có biển số" });
+                }
+
+                var window = await _scheduleService.GetCurrentWindowAsync(DateTime.Now);
+                var plate = plateNumber.Trim().ToUpperInvariant();
+                var activeLock = await _queueNumberAllocator.PeekAsync(plate, window);
+                if (activeLock == null || activeLock.QueueNumber <= 0 || activeLock.RemainingSeconds <= 0)
+                {
+                    return Ok(new CarRegistrationResponse { Success = false, Message = "Không còn trong thời gian chờ" });
+                }
+
+                var waitMinutes = Math.Max(1, (int)Math.Ceiling(activeLock.RemainingSeconds / 60.0));
+                return Ok(new CarRegistrationResponse
+                {
+                    Success = true,
+                    Message = $"{plate} đã đăng ký số {activeLock.QueueNumber:D3}, vui lòng đợi trước khi gửi lại",
+                    QueueNumber = activeLock.QueueNumber,
+                    PlateNumber = plate,
+                    RemainingTimeMinutes = waitMinutes,
+                    RemainingTimeSeconds = activeLock.RemainingSeconds
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Đọc đăng ký đang khóa lỗi biển {Plate}", plateNumber);
+                return Ok(new CarRegistrationResponse { Success = false, Message = "Không đọc được kết quả đăng ký" });
+            }
+        }
+
         [HttpGet("check-restriction/{plateNumber}")]
         public ActionResult<TimeRestrictionResult> CheckTimeRestriction(string PlateNumber)
         {
@@ -286,7 +322,9 @@ namespace XTECH_FRONTEND.Controllers.CarRegistration
                         Success = false,
                         QueueNumber = allocation.QueueNumber,
                         Message = $"{plateNumber} đã đăng ký số {allocation.QueueNumber:D3}, vui lòng đợi {waitMinutes} phút trước khi gửi lại",
-                        RemainingTimeMinutes = waitMinutes
+                        RemainingTimeMinutes = waitMinutes,
+                        RemainingTimeSeconds = allocation.RemainingSeconds,
+                        PlateNumber = plateNumber
                     });
                 }
 
